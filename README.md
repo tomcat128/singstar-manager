@@ -98,4 +98,6 @@ server/   Node-HTTP-Server + SQLite (keine Abhängigkeiten)
 public/   Frontend (Vanilla JS, kein Build-Schritt)
 data/     catalog.json (Katalog); die Datenbank entsteht hier bzw. in DATA_DIR
 scripts/  Katalog-Build aus Wikipedia + redump.org
+deploy/   Vorlagen für Betrieb ohne Docker (Cron + Caddy)
+docs/     Notizen, z. B. Ideen für einen Karaoke-Player (karaoke-notizen.md)
 ```
