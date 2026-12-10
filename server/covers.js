@@ -26,7 +26,8 @@ export function sniffImage(buf) {
 }
 
 export function coverCandidates(release) {
-  const all = [...new Set((release.serials || []).map((s) => String(s).replace(/[/#].*$/, '').trim()).filter(Boolean))];
+  // "SCES-53604/GER#2" -> "SCES-53604", "SCUS 97622" -> "SCUS-97622"
+  const all = [...new Set((release.serials || []).map((s) => String(s).replace(/[/#].*$/, '').trim().toUpperCase().replace(/^([A-Z]{4})[\s_-]*(\d+)$/, '$1-$2')).filter(Boolean))];
   // Demo-Discs (SCED) nur, wenn es sonst nichts gibt
   const serials = all.filter((s) => !/^SCED/i.test(s)).concat(all.filter((s) => /^SCED/i.test(s)));
   const urls = [];
