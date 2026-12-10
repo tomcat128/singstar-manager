@@ -11,6 +11,8 @@ const TRACK_OPTS = [['', 'Alle'], ['known', 'Bekannt'], ['inferred', 'Abgeleitet
 const STATUS_LABEL = { known: 'Titelliste bekannt', inferred: 'Titelliste abgeleitet', unknown: 'Titelliste unbekannt' };
 const CONDITIONS = ['', 'Neu / versiegelt', 'Sehr gut', 'Gut', 'Akzeptabel', 'Nur Disc', 'Defekt'];
 const PAGE = 150;
+const MAX_SEL = 3;
+const LETTERS = ['A', 'B', 'C'];
 
 const state = {
   data: null, releases: [], songs: new Map(), coll: new Map(), countries: {},
@@ -19,6 +21,8 @@ const state = {
   d: loadPrefs('d', { q: '', platform: [], region: [], country: [], game: '', lang: '', yfrom: '', yto: '', coll: '', track: '', song: '', sort: 'title', group: false }),
   s: loadPrefs('s', { artist: '', title: '', platform: [], region: [], country: [], coll: '', min: 1, sort: 'artist' }),
   songLimit: PAGE, discLimit: 400,
+  sel: [], // release ids selected for comparison (Strg+Klick)
+  cmpFilter: 'all', cmpQ: '',
 };
 
 function loadPrefs(key, def) {
@@ -193,7 +197,8 @@ function sortDiscs(list) {
 function discRow(r) {
   const c = collOf(r.id);
   const sub = r.title !== r.game ? r.game : (r.notes.find((n) => n.startsWith('Lokaler Titel')) || '');
-  return `<div class="row ${c?.status || ''}" data-id="${esc(r.id)}">
+  const si = state.sel.indexOf(r.id);
+  return `<div class="row ${c?.status || ''} ${si >= 0 ? 'selected' : ''}" data-id="${esc(r.id)}" ${si >= 0 ? `data-letter="${LETTERS[si]}"` : ''}>
     <div><span class="badge ${r.platform}">${r.platform}</span></div>
     <div><div class="t">${esc(r.title)}</div><div class="sub">${esc(sub)}${r.custom ? ' <span class="badge custom">eigene</span>' : ''}</div></div>
     <div class="cc-cell ccol"><span class="badge cc">${esc(r.country)}</span><span>${esc(countryName(r.country))}</span></div>
@@ -293,8 +298,9 @@ function renderSongs() {
 const shortTitle = (r) => r.title.replace(/^SingStar:?\s*/i, '') || 'SingStar';
 
 // ---------------------------------------------------------------- drawer: release
-function openDrawer(html) {
+function openDrawer(html, wide = false) {
   $('#drawer-body').innerHTML = html;
+  $('#drawer').classList.toggle('wide', wide);
   $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false');
   $('#drawer-backdrop').hidden = false;
   $('#drawer').scrollTop = 0;
@@ -370,6 +376,7 @@ function showRelease(id) {
     <div class="btn-row" style="margin-top:22px">
       <button class="btn" id="r-edit" type="button">Bearbeiten</button>
       <button class="btn" id="r-copy" type="button">Als neue Ausgabe kopieren</button>
+      <button class="btn" id="r-sel" type="button">${state.sel.includes(r.id) ? 'Aus Vergleich entfernen' : 'Zum Vergleich hinzufügen'}</button>
       <button class="btn danger" id="r-del" type="button">Löschen</button>
     </div>
   `);
@@ -402,6 +409,7 @@ function showRelease(id) {
   $$('.cmp li[data-song]', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showSong(+el.dataset.song)));
   $$('.open-disc', $('#drawer-body')).forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showRelease(el.dataset.open); }));
   $('#r-edit').onclick = () => editRelease(r);
+  $('#r-sel').onclick = () => { toggleSel(r.id); $('#r-sel').textContent = state.sel.includes(r.id) ? 'Aus Vergleich entfernen' : 'Zum Vergleich hinzufügen'; };
   $('#r-copy').onclick = () => editRelease({ ...r, id: null, title: r.title, serials: [], variants: [], custom: 1 }, true);
   $('#r-del').onclick = async () => {
     if (!confirm(`„${r.title}“ (${r.platform}, ${countryName(r.country)}) wirklich löschen? Katalog-Discs kommen beim nächsten Neu-Einlesen des Katalogs zurück.`)) return;
@@ -426,6 +434,130 @@ function compareBlock(r, x) {
       <div><b>Nur auf dieser Disc (${onlyHere.length})</b><ol class="tracks">${onlyHere.map(li).join('') || '<li class="muted">–</li>'}</ol></div>
       <div><b>Nur auf ${esc(x.country)}-Ausgabe (${onlyThere.length})</b><ol class="tracks">${onlyThere.map(li).join('') || '<li class="muted">–</li>'}</ol></div>
     </div>`}</details>`;
+}
+
+// ---------------------------------------------------------------- disc comparison (Strg+Klick)
+function toggleSel(id) {
+  const i = state.sel.indexOf(id);
+  if (i >= 0) state.sel.splice(i, 1);
+  else if (state.sel.length >= MAX_SEL) { toast(`Maximal ${MAX_SEL} Discs gleichzeitig vergleichbar`, true); return; }
+  else state.sel.push(id);
+  updateSel();
+}
+
+function updateSel() {
+  state.sel = state.sel.filter((id) => state.releases.some((r) => r.id === id));
+  $$('.row[data-id]').forEach((el) => {
+    const i = state.sel.indexOf(el.dataset.id);
+    el.classList.toggle('selected', i >= 0);
+    if (i >= 0) el.dataset.letter = LETTERS[i]; else delete el.dataset.letter;
+  });
+  const bar = $('#selbar');
+  document.body.classList.toggle('has-sel', state.sel.length > 0);
+  if (!state.sel.length) { bar.hidden = true; return; }
+  const discs = state.sel.map((id) => state.releases.find((r) => r.id === id));
+  bar.innerHTML = `${discs.map((r, i) => `
+      <span class="selchip L${i}" data-sel="open" data-id="${esc(r.id)}" title="${esc(r.title)} öffnen">
+        <b class="letter">${LETTERS[i]}</b><span class="badge ${r.platform}">${r.platform}</span><span class="badge cc">${esc(r.country)}</span>
+        <span class="selt">${esc(r.title)}</span><button class="x" data-sel="drop" data-id="${esc(r.id)}" title="Entfernen">×</button>
+      </span>`).join('')}
+    ${discs.length < 2 ? '<span class="muted selhint">Strg/⌘ + Klick auf eine weitere Disc</span>' : '<button class="btn primary small" data-sel="compare">Songs vergleichen</button>'}
+    <button class="btn ghost small" data-sel="clear">Auswahl aufheben</button>`;
+  bar.hidden = false;
+}
+
+// Label of a membership bitmask, e.g. 0b011 -> "A + B"
+function maskLabel(mask, n) {
+  const full = (1 << n) - 1;
+  if (mask === full) return n === 2 ? 'Auf beiden' : `Auf allen ${n}`;
+  const ls = LETTERS.slice(0, n).filter((_, i) => mask & (1 << i));
+  return ls.length === 1 ? `Nur ${ls[0]}` : ls.join(' + ');
+}
+
+function showCompare() {
+  const discs = state.sel.map((id) => state.releases.find((r) => r.id === id)).filter(Boolean);
+  if (discs.length < 2) { toast('Mindestens 2 Discs auswählen (Strg/⌘ + Klick)', true); return; }
+  const n = discs.length, full = (1 << n) - 1;
+  const masks = new Map(); // song id -> bitmask
+  discs.forEach((r, i) => r.songs.forEach((id) => masks.set(id, (masks.get(id) || 0) | (1 << i))));
+  const counts = new Map();
+  for (const m of masks.values()) counts.set(m, (counts.get(m) || 0) + 1);
+  // groups: all first, then pairs, then singles (in letter order)
+  const order = [...counts.keys()].sort((a, b) => popcount(b) - popcount(a) || a - b);
+  const diff = masks.size - (counts.get(full) || 0);
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const unknown = discs.filter((r) => !r.songs.length);
+  if (!['all', 'diff'].includes(state.cmpFilter) && !counts.has(+state.cmpFilter)) state.cmpFilter = 'all';
+
+  const heads = discs.map((r, i) => {
+    const excl = counts.get(1 << i) || 0;
+    return `<div class="cmp-card L${i}">
+      <div class="cmp-card-top"><b class="letter">${LETTERS[i]}</b><span class="badge ${r.platform}">${r.platform}</span><span class="badge cc">${esc(r.country)}</span><span class="badge reg ${esc(r.region)}">${esc(r.region)}</span>${r.year ? `<span class="muted">${r.year}</span>` : ''}</div>
+      <a class="link cmp-title" data-open="${esc(r.id)}">${esc(r.title)}</a>
+      <div class="muted small">${esc(countryName(r.country))}${collOf(r.id)?.status === 'owned' ? ' · <span class="plus">im Besitz</span>' : ''}</div>
+      <div class="cmp-nums">${r.songs.length ? `<b>${r.songs.length}</b> Songs · <b>${excl}</b> nur hier` : '<span class="minus">Titelliste unbekannt</span>'}${r.tracklist_status === 'inferred' ? ' <span class="badge status-inferred">abgeleitet</span>' : ''}</div>
+    </div>`;
+  }).join('');
+
+  const pairs = [];
+  if (n === 3) for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const a = new Set(discs[i].songs), shared = discs[j].songs.filter((id) => a.has(id)).length;
+    pairs.push(`<span><b>${LETTERS[i]}</b> ∩ <b>${LETTERS[j]}</b>: ${shared}</span>`);
+  }
+  const chips = [['all', `Alle (${masks.size})`], ['diff', `Unterschiede (${diff})`], ...order.map((m) => [String(m), `${maskLabel(m, n)} (${counts.get(m)})`])];
+
+  openDrawer(`
+    <h2>Vergleich: ${n} Discs</h2>
+    <div class="cmp-cards n${n}">${heads}</div>
+    ${unknown.length ? `<p class="warnbox">Für ${unknown.map((r) => `<b>${LETTERS[discs.indexOf(r)]}</b>`).join(', ')} ist keine Titelliste bekannt – der Vergleich ist dadurch unvollständig.</p>` : ''}
+    <div class="cmp-summary">
+      <span><b>${counts.get(full) || 0}</b> ${n === 2 ? 'gemeinsam' : 'auf allen'} · <b>${diff}</b> unterschiedlich · <b>${masks.size}</b> Songs insgesamt</span>
+      ${n === 2 && discs.every((r) => r.songs.length) ? `<span class="muted">Übereinstimmung ${pct(counts.get(full) || 0, masks.size)} %</span>` : ''}
+      ${pairs.length ? `<span class="muted">${pairs.join(' · ')}</span>` : ''}
+    </div>
+    <div class="cmp-tools">
+      <div class="chips" id="cmp-chips">${chips.map(([v, l]) => `<button class="chip ${state.cmpFilter === v ? 'on' : ''}" data-v="${v}">${esc(l)}</button>`).join('')}</div>
+      <input type="search" id="cmp-q" placeholder="Interpret oder Titel …" value="${esc(state.cmpQ)}">
+    </div>
+    <table class="t cmp-table"><thead><tr><th>Interpret</th><th>Titel</th>${discs.map((_, i) => `<th class="mk L${i}">${LETTERS[i]}</th>`).join('')}</tr></thead><tbody id="cmp-body"></tbody></table>
+  `, true);
+
+  const renderRows = () => {
+    const q = norm(state.cmpQ);
+    const f = state.cmpFilter;
+    const pass = (m) => f === 'all' || (f === 'diff' ? m !== full : m === +f);
+    let html = '';
+    for (const m of order) {
+      if (!pass(m)) continue;
+      const ids = [...masks].filter(([id, mm]) => mm === m).map(([id]) => state.songs.get(id)).filter(Boolean)
+        .filter((s) => !q || (s._a + ' ' + s._t).includes(q))
+        .sort((a, b) => a.artist.localeCompare(b.artist, 'de') || a.title.localeCompare(b.title, 'de'));
+      if (!ids.length) continue;
+      html += `<tr class="grp"><td colspan="${2 + n}">${esc(maskLabel(m, n))} <span class="muted">(${ids.length})</span></td></tr>`;
+      html += ids.map((s) => `<tr data-song="${s.id}"><td class="a">${esc(s.artist)}</td><td>${esc(s.title)}</td>${discs.map((_, i) => `<td class="mk L${i}">${m & (1 << i) ? '●' : '<span class="no">–</span>'}</td>`).join('')}</tr>`).join('');
+    }
+    $('#cmp-body').innerHTML = html || `<tr><td colspan="${2 + n}" class="muted">Keine Songs für diesen Filter.</td></tr>`;
+  };
+  renderRows();
+  $('#cmp-chips').onclick = (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    state.cmpFilter = b.dataset.v;
+    $$('#cmp-chips .chip').forEach((x) => x.classList.toggle('on', x === b));
+    renderRows();
+  };
+  $('#cmp-q').oninput = (e) => { state.cmpQ = e.target.value; renderRows(); };
+  $('#cmp-body').onclick = (e) => {
+    const tr = e.target.closest('tr[data-song]'); if (!tr) return;
+    showSong(+tr.dataset.song); addBackToCompare();
+  };
+  $$('.cmp-title', $('#drawer-body')).forEach((a) => a.addEventListener('click', () => { showRelease(a.dataset.open); addBackToCompare(); }));
+}
+
+function popcount(m) { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; }
+
+function addBackToCompare() {
+  $('#drawer-body').insertAdjacentHTML('afterbegin', '<button class="link back-cmp" type="button">← Zurück zum Vergleich</button>');
+  $('.back-cmp', $('#drawer-body')).onclick = showCompare;
 }
 
 // ---------------------------------------------------------------- drawer: song
@@ -587,9 +719,18 @@ function bindGlobal() {
     const act = e.target.closest('[data-act]');
     const row = e.target.closest('.row');
     if (act && row) { e.stopPropagation(); toggleColl(row.dataset.id, act.dataset.act); return; }
+    if (row && (e.ctrlKey || e.metaKey)) { e.preventDefault(); toggleSel(row.dataset.id); return; }
     if (row) { showRelease(row.dataset.id); return; }
     const srow = e.target.closest('.srow');
     if (srow) showSong(+srow.dataset.song);
+  });
+  $('#selbar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sel]');
+    if (!b) return;
+    if (b.dataset.sel === 'compare') showCompare();
+    else if (b.dataset.sel === 'clear') { state.sel = []; updateSel(); }
+    else if (b.dataset.sel === 'open') showRelease(b.dataset.id);
+    else if (b.dataset.sel === 'drop') { e.stopPropagation(); toggleSel(b.dataset.id); }
   });
   $('#drawer-close').onclick = closeDrawer;
   $('#drawer-backdrop').onclick = closeDrawer;

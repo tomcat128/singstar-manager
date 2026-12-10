@@ -60,6 +60,7 @@
           </label>
           <label class="inline"><input type="checkbox" id="d-group"> nach Spiel gruppieren</label>
         </div>
+        <div class="hint muted">Tipp: Mit <kbd>Strg</kbd>/<kbd>⌘</kbd> + Klick bis zu 3 Discs auswählen und die Songs vergleichen.</div>
         <div id="disc-list" class="list"></div>
       </div>
     </section>
@@ -143,6 +144,9 @@
 
   <!-- Modal dialog (editor) -->
   <dialog id="modal"><form method="dialog" id="modal-form"></form></dialog>
+
+  <!-- Auswahlleiste für den Disc-Vergleich -->
+  <div id="selbar" class="selbar" hidden></div>
 
   <div id="toast" class="toast" hidden></div>
   <script type="module" src="app.js"></script>

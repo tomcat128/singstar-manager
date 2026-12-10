@@ -265,3 +265,59 @@ details.cmp[open] > .cmp-head::before { content: '▾'; }
 .plus { color: var(--ok); }
 .minus { color: var(--bad); }
 @media (max-width: 800px) { .cmp-body { grid-template-columns: 1fr; } }
+
+/* disc selection + comparison (Strg+Klick) */
+.hint { font-size: 12px; margin: -4px 0 8px; }
+kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: inherit; font-size: 11px; }
+.L0 { --lc: var(--accent); }
+.L1 { --lc: var(--accent2); }
+.L2 { --lc: var(--warn); }
+.row.selected { border-color: var(--accent); background: rgba(91, 140, 255, .12); position: relative; }
+.row.selected::after {
+  content: attr(data-letter); position: absolute; left: -9px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center;
+}
+.row.selected[data-letter="B"] { border-color: var(--accent2); background: rgba(176, 91, 255, .12); }
+.row.selected[data-letter="C"] { border-color: var(--warn); background: rgba(255, 181, 71, .1); }
+.row.selected[data-letter="B"]::after { background: var(--accent2); }
+.row.selected[data-letter="C"]::after { background: var(--warn); color: #3a2400; }
+.letter { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--lc); color: #fff; font-size: 11px; flex: none; }
+.L2 .letter { color: #3a2400; }
+body.has-sel .content { padding-bottom: 90px; }
+body.has-sel .toast { bottom: 86px; }
+.selbar {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 29; max-width: calc(100vw - 24px);
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px;
+  background: var(--panel2); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.selchip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 4px 4px 6px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--lc); cursor: pointer; max-width: 300px; }
+.selchip .selt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.selchip .x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 4px; line-height: 1; }
+.selchip .x:hover { color: var(--bad); }
+.selhint { font-size: 13px; }
+.drawer.wide { width: min(1000px, 100vw); }
+.back-cmp { margin-bottom: 6px; font-size: 13px; }
+.cmp-cards { display: grid; gap: 10px; margin: 12px 0; }
+.cmp-cards.n2 { grid-template-columns: 1fr 1fr; }
+.cmp-cards.n3 { grid-template-columns: 1fr 1fr 1fr; }
+.cmp-card { background: var(--panel); border-radius: var(--radius); padding: 10px 12px; border-top: 3px solid var(--lc); min-width: 0; }
+.cmp-card-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.cmp-title { display: block; font-weight: 700; margin: 6px 0 2px; text-align: left; }
+.cmp-nums { margin-top: 6px; font-size: 13px; }
+.small { font-size: 12px; }
+.warnbox { background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .4); color: var(--warn); padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+.cmp-summary { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 12px; }
+.cmp-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.cmp-tools .chips { flex: 1 1 auto; }
+.cmp-tools input { width: 220px; }
+.cmp-table td.a { color: var(--muted); }
+.cmp-table th.mk, .cmp-table td.mk { text-align: center; width: 34px; color: var(--lc); }
+.cmp-table td.mk .no { color: var(--line); }
+.cmp-table tr[data-song] { cursor: pointer; }
+.cmp-table tr[data-song]:hover td { background: var(--panel); }
+.cmp-table tr.grp td { background: var(--panel2); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; position: sticky; top: -22px; }
+@media (max-width: 800px) {
+  .cmp-cards.n2, .cmp-cards.n3 { grid-template-columns: 1fr; }
+  .cmp-tools input { width: 100%; }
+  .selchip { max-width: 100%; }
+}
