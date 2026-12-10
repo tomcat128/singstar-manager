@@ -53,16 +53,23 @@ npm start            # http://localhost:3000
 
 ### Betrieb ohne Docker auf einem Server (Cron + Reverse-Proxy)
 
-Vorlagen liegen in `deploy/native/`:
+Vorlagen liegen in `deploy/native/`. Alles liegt in einem Ordner:
 
-1. Repo klonen, `deploy/native/env.example` nach `../singstar-manager.env` kopieren und anpassen (`chmod 600`)
+```
+singstar/
+  app/           <- git clone dieses Repos
+  data/          <- Datenbank, Log, PID (legt start.sh an)
+  singstar.env   <- Konfiguration, chmod 600
+```
+
+1. `git clone … singstar/app`, dann `app/deploy/native/env.example` nach `singstar/singstar.env` kopieren und anpassen (`chmod 600`)
 2. Cron-Einträge setzen. Das Skript startet die App nur, wenn sie nicht schon läuft:
    ```
-   @reboot     /pfad/singstar-manager/deploy/native/start.sh
-   */5 * * * * /pfad/singstar-manager/deploy/native/start.sh
+   @reboot     /pfad/singstar/app/deploy/native/start.sh
+   */5 * * * * /pfad/singstar/app/deploy/native/start.sh
    ```
 3. Reverse-Proxy (z. B. Caddy, siehe `singstar.caddy.example`) auf `HOST:PORT` zeigen lassen
-4. Update: `git pull`, dann den Prozess beenden (`kill $(cat $DATA_DIR/app.pid)`); Cron startet ihn binnen 5 Minuten neu, oder `start.sh` direkt aufrufen
+4. Update: `cd singstar/app && git pull`, dann `kill $(cat ../data/app.pid)`; Cron startet die App binnen 5 Minuten neu, oder `start.sh` direkt aufrufen
 
 ## Daten
 
