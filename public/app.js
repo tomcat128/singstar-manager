@@ -11,8 +11,8 @@ const TRACK_OPTS = [['', 'Alle'], ['known', 'Bekannt'], ['inferred', 'Abgeleitet
 const STATUS_LABEL = { known: 'Titelliste bekannt', inferred: 'Titelliste abgeleitet', unknown: 'Titelliste unbekannt' };
 const CONDITIONS = ['', 'Neu / versiegelt', 'Sehr gut', 'Gut', 'Akzeptabel', 'Nur Disc', 'Defekt'];
 const PAGE = 150;
-const MAX_SEL = 3;
-const LETTERS = ['A', 'B', 'C'];
+const MAX_SEL = 5;
+const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
 const state = {
   data: null, releases: [], songs: new Map(), coll: new Map(), countries: {},
@@ -314,7 +314,8 @@ const shortTitle = (r) => r.title.replace(/^SingStar:?\s*/i, '') || 'SingStar';
 // ---------------------------------------------------------------- drawer: release
 function openDrawer(html, wide = false) {
   $('#drawer-body').innerHTML = html;
-  $('#drawer').classList.toggle('wide', wide);
+  $('#drawer').classList.toggle('wide', !!wide);
+  $('#drawer').classList.toggle('xwide', wide === 'x');
   $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false');
   $('#drawer-backdrop').hidden = false;
   $('#drawer').scrollTop = 0;
@@ -541,7 +542,8 @@ function showCompare() {
   }).join('');
 
   const pairs = [];
-  if (n === 3) for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+  if (n >= 3) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (!discs[i].songs.length || !discs[j].songs.length) continue; // ohne Titelliste nicht aussagekräftig
     const a = new Set(discs[i].songs), shared = discs[j].songs.filter((id) => a.has(id)).length;
     pairs.push(`<span><b>${LETTERS[i]}</b> ∩ <b>${LETTERS[j]}</b>: ${shared}</span>`);
   }
@@ -562,7 +564,7 @@ function showCompare() {
   const rows = order.map((id) => ({ s: state.songs.get(id), m: masks.get(id) })).filter((x) => x.s);
   openDrawer(`
     <h2>Vergleich: ${n} Discs</h2>
-    <div class="cmp-cards n${n}">${heads}</div>
+    <div class="cmp-cards" style="--n:${n}">${heads}</div>
     ${unknown.length ? `<p class="warnbox">Für ${unknown.map((r) => `<b>${LETTERS[discs.indexOf(r)]}</b>`).join(', ')} ist keine Titelliste bekannt – der Vergleich ist dadurch unvollständig.</p>` : ''}
     <div class="cmp-summary">
       <span><b>${counts.get(full) || 0}</b> ${n === 2 ? 'gemeinsam' : 'auf allen'} · <b>${diff}</b> unterschiedlich · <b>${masks.size}</b> Songs insgesamt</span>
@@ -577,7 +579,7 @@ function showCompare() {
     </div>
     <p class="legend muted small"><span class="badge own">✓ Besitz</span> Disc in deiner Sammlung · <span class="via">↪</span> Song hast du schon über eine andere Disc deiner Sammlung</p>
     <table class="t cmp-grid n${n}"><thead><tr>${discs.map((r, i) => `<th class="L${i} ${isOwned(r.id) ? 'owned' : ''}"><b class="letter">${LETTERS[i]}</b> <span class="badge ${r.platform}">${r.platform}</span> <span class="badge cc">${esc(r.country)}</span> ${isOwned(r.id) ? '<span class="badge own">✓ Besitz</span>' : `<span class="muted">${r.songs.length} Songs</span>`}</th>`).join('')}</tr></thead><tbody id="cmp-rows"></tbody></table>
-  `, true);
+  `, n >= 4 ? 'x' : true);
 
   const cell = (x) => `<span class="st">${esc(x.title)}</span><span class="sa">${esc(x.artist)}</span>`;
   const renderRows = () => {
