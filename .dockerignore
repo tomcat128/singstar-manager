@@ -2,4 +2,5 @@
 scripts/.cache
 data/*.db
 data/*.db-*
+data/covers
 node_modules

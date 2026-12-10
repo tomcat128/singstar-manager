@@ -345,3 +345,22 @@ ol.tracks li.have { color: var(--muted); }
 .cmp-grid td .have-key, .cmp-grid td .via { margin-top: 3px; }
 .cmp-grid tr.have-via td:not(.gap):not(.avail) .st { color: #bfe9ff; }
 .legend { margin: 0 0 6px; }
+
+/* covers */
+.rel-head { display: flex; gap: 18px; align-items: flex-start; }
+.rel-info { flex: 1 1 auto; min-width: 0; }
+.rel-cover { flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.cover { position: relative; width: 150px; aspect-ratio: 7 / 10; border-radius: 6px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.cover.PS3 { aspect-ratio: 13 / 15; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover .ph { position: absolute; inset: 0; display: none; place-items: center; text-align: center; color: var(--muted); font-size: 12px; font-weight: 700; }
+.cover.none .ph { display: grid; }
+.cover-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 12px; }
+.cover-actions label.link { cursor: pointer; }
+.cover.mini { width: 54px; float: right; margin: 0 0 6px 10px; box-shadow: none; }
+.cover.mini .ph { font-size: 8px; }
+@media (max-width: 800px) {
+  .rel-head { flex-direction: column; }
+  .rel-cover { flex-basis: auto; flex-direction: row; align-items: flex-end; }
+  .cover { width: 110px; }
+}

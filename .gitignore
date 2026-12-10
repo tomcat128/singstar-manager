@@ -1,6 +1,8 @@
 # local database (catalog.json is versioned, the user database is not)
 data/*.db
 data/*.db-*
+# cover cache and uploads (images are not part of the repo)
+data/covers/
 # downloaded source pages for the catalog build
 scripts/.cache/
 __pycache__/

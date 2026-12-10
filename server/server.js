@@ -6,8 +6,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   openDb, importCatalog, fullCatalog, setCollection, removeCollection, saveRelease, deleteRelease,
-  updateSong, exportUserData, importUserData, getMeta,
+  updateSong, exportUserData, importUserData, getMeta, getRelease, httpError,
 } from './db.js';
+import { createCoverStore } from './covers.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -20,6 +21,8 @@ const AUTH_PASSWORD = process.env.AUTH_PASSWORD || '';
 const PUBLIC = path.join(ROOT, 'public');
 
 const db = openDb(DB_FILE);
+// COVER_FETCH=0 schaltet das Nachladen von Covern aus dem Internet ab (nur eigene Uploads)
+const covers = createCoverStore(DATA_DIR, { fetchRemote: process.env.COVER_FETCH !== '0' });
 if (!getMeta(db, 'catalog_imported')) {
   const s = importCatalog(db, CATALOG);
   console.log(`Katalog importiert: ${s.releases} Releases, ${s.songs} Songs`);
@@ -47,6 +50,30 @@ async function readBody(req, limit = 20 * 1024 * 1024) {
   for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error('Anfrage zu groß'), { status: 413 }); chunks.push(c); }
   if (!chunks.length) return {};
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw Object.assign(new Error('Ungültiges JSON'), { status: 400 }); }
+}
+
+async function readRaw(req, limit) {
+  let size = 0; const chunks = [];
+  for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error('Bild ist größer als 5 MB'), { status: 413 }); chunks.push(c); }
+  return Buffer.concat(chunks);
+}
+
+function releaseOr404(id) {
+  const r = getRelease(db, id);
+  if (!r) throw httpError(404, 'Disc nicht gefunden');
+  return r;
+}
+
+async function serveCover(req, res, id) {
+  const c = await covers.get(releaseOr404(id));
+  if (!c) return send(res, 404, { error: 'Kein Cover gefunden' });
+  const st = fs.statSync(c.file);
+  const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+  const headers = { 'Content-Type': c.type, 'Cache-Control': 'private, no-cache', ETag: etag, 'X-Content-Type-Options': 'nosniff', 'X-Cover-Source': c.custom ? 'custom' : 'auto' };
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+  res.writeHead(200, { ...headers, 'Content-Length': st.size });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(c.file).pipe(res);
 }
 
 function authorized(req) {
@@ -91,6 +118,9 @@ const routes = [
   }],
   ['POST', /^\/api\/import$/, async (req) => importUserData(db, await readBody(req))],
   ['POST', /^\/api\/catalog\/reload$/, () => importCatalog(db, CATALOG)],
+  ['GET', /^\/api\/cover\/(.+)$/, (req, m, res) => serveCover(req, res, decodeURIComponent(m[1]))],
+  ['PUT', /^\/api\/cover\/(.+)$/, async (req, m) => { const id = decodeURIComponent(m[1]); releaseOr404(id); covers.saveCustom(id, await readRaw(req, 5 * 1024 * 1024)); return { ok: true }; }],
+  ['DELETE', /^\/api\/cover\/(.+)$/, (req, m) => { const id = decodeURIComponent(m[1]); releaseOr404(id); covers.reset(id); return { ok: true }; }],
   ['GET', /^\/api\/health$/, () => ({ ok: true })],
 ];
 

@@ -23,6 +23,7 @@ const state = {
   songLimit: PAGE, discLimit: 400,
   sel: [], // release ids selected for comparison (Strg+Klick)
   cmpQ: '', cmpDiffOnly: false, cmpMissing: false,
+  coverBust: {}, // release id -> timestamp, erzwingt Neuladen nach Upload/Zurücksetzen
 };
 
 function loadPrefs(key, def) {
@@ -72,6 +73,9 @@ const collOf = (id) => state.coll.get(id);
 const isOwned = (id) => collOf(id)?.status === 'owned';
 // Discs aus der Sammlung, auf denen ein Song ist (optional ohne bestimmte Discs)
 const ownedVia = (songId, exclude = []) => (state.songDiscs.get(songId) || []).filter((r) => isOwned(r.id) && !exclude.includes(r.id));
+const coverUrl = (id) => `api/cover/${encodeURIComponent(id)}${state.coverBust[id] ? `?v=${state.coverBust[id]}` : ''}`;
+// Cover-Bild mit Platzhalter, falls keines gefunden wird
+const coverImg = (r, cls = 'cover') => `<div class="${cls} ${r.platform}"><img src="${coverUrl(r.id)}" alt="Cover ${esc(r.title)}" loading="lazy" onerror="const a=this.closest('a');if(a)a.removeAttribute('href');this.parentNode.classList.add('none');this.remove()"><span class="ph">${r.platform}<br>kein Cover</span></div>`;
 const discLabel = (r) => `${r.platform} · ${shortTitle(r)} · ${r.country}`;
 // Marker "über andere Disc der Sammlung verfügbar"
 function viaBadge(via) {
@@ -329,6 +333,15 @@ function showRelease(id) {
   const variantOpts = r.variants.flatMap((v) => v.serials.length ? [v.serials[0]] : []);
   const haveVia = isOwned(r.id) ? 0 : songs.filter((s) => ownedVia(s.id, [r.id]).length).length;
   openDrawer(`
+    <div class="rel-head">
+    <div class="rel-cover">
+      <a href="${coverUrl(r.id)}" target="_blank" rel="noopener" title="Cover groß anzeigen">${coverImg(r)}</a>
+      <div class="cover-actions">
+        <label class="link">Cover hochladen<input type="file" id="cover-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label>
+        <button class="link" id="cover-reset" type="button" title="Eigenes Cover entfernen und automatisch neu suchen">neu suchen</button>
+      </div>
+    </div>
+    <div class="rel-info">
     <div class="badges">
       <span class="badge ${r.platform}">${r.platform}</span>
       <span class="badge reg ${esc(r.region)}">${esc(r.region)}</span>
@@ -346,6 +359,8 @@ function showRelease(id) {
       <dt>Menüsprachen</dt><dd>${r.languages.length ? esc(r.languages.join(', ')) : 'unbekannt'}</dd>
       <dt>Seriennummern</dt><dd>${r.serials.length ? esc(r.serials.join(', ')) : 'unbekannt'}</dd>
     </dl>
+    </div>
+    </div>
 
     <h3>Meine Sammlung</h3>
     <div class="collbox" id="collbox">
@@ -422,6 +437,18 @@ function showRelease(id) {
   $$('.cmp li[data-song]', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showSong(+el.dataset.song)));
   $$('.open-disc', $('#drawer-body')).forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showRelease(el.dataset.open); }));
   $('#r-edit').onclick = () => editRelease(r);
+  $('#cover-file').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { toast('Bild ist größer als 5 MB', true); return; }
+    try {
+      const res = await fetch(`api/cover/${encodeURIComponent(r.id)}`, { method: 'PUT', body: f, headers: { 'Content-Type': f.type || 'application/octet-stream' } });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+      state.coverBust[r.id] = Date.now(); toast('Cover gespeichert'); showRelease(r.id);
+    } catch (err) { toast('Upload fehlgeschlagen: ' + err.message, true); }
+  };
+  $('#cover-reset').onclick = async () => {
+    try { await api('DELETE', `api/cover/${encodeURIComponent(r.id)}`); state.coverBust[r.id] = Date.now(); toast('Cover wird neu gesucht'); showRelease(r.id); } catch (err) { toast(err.message, true); }
+  };
   $('#r-sel').onclick = () => { toggleSel(r.id); $('#r-sel').textContent = state.sel.includes(r.id) ? 'Aus Vergleich entfernen' : 'Zum Vergleich hinzufügen'; };
   $('#r-copy').onclick = () => editRelease({ ...r, id: null, title: r.title, serials: [], variants: [], custom: 1 }, true);
   $('#r-del').onclick = async () => {
@@ -503,7 +530,7 @@ function showCompare() {
   const heads = discs.map((r, i) => {
     const excl = counts.get(1 << i) || 0;
     const own = isOwned(r.id);
-    return `<div class="cmp-card L${i} ${own ? 'owned' : ''}">
+    return `<div class="cmp-card L${i} ${own ? 'owned' : ''}">${coverImg(r, 'cover mini')}
       ${own ? '<div class="own-flag">✓ In meiner Sammlung</div>' : collOf(r.id)?.status === 'wishlist' ? '<div class="own-flag wish">★ Wunschliste</div>' : ''}
       <div class="cmp-card-top"><b class="letter">${LETTERS[i]}</b><span class="badge ${r.platform}">${r.platform}</span><span class="badge cc">${esc(r.country)}</span><span class="badge reg ${esc(r.region)}">${esc(r.region)}</span>${r.year ? `<span class="muted">${r.year}</span>` : ''}</div>
       <a class="link cmp-title" data-open="${esc(r.id)}">${esc(r.title)}</a>

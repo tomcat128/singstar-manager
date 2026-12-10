@@ -106,6 +106,11 @@ export function importCatalog(db, catalogFile) {
   return stats;
 }
 
+export function getRelease(db, id) {
+  const r = db.prepare('SELECT id, platform, country, serials FROM releases WHERE id = ?').get(id);
+  return r ? { ...r, serials: P(r.serials) } : null;
+}
+
 export function fullCatalog(db) {
   const releases = db.prepare('SELECT * FROM releases ORDER BY platform, game, country, title').all().map((r) => ({
     ...r, languages: P(r.languages), serials: P(r.serials), variants: P(r.variants), notes: P(r.notes), sources: P(r.sources), songs: [],
