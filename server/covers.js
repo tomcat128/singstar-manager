@@ -1,6 +1,7 @@
 // Cover-Bilder: werden beim ersten Aufruf aus öffentlichen Quellen geholt und in DATA_DIR/covers zwischengespeichert.
 // Eigene Uploads (DATA_DIR/covers/custom) haben Vorrang. Es werden keine Bilder mit der App ausgeliefert.
-//  - PS2: Cover-Sammlung nach Seriennummer (github.com/xlenore/ps2-covers, auch von PCSX2 genutzt)
+//  - PS2: Cover-Sammlung nach Seriennummer (github.com/xlenore/ps2-covers, auch von PCSX2 genutzt),
+//         ersatzweise deren 3D-Ansicht der Hülle
 //  - PS3: GameTDB (art.gametdb.com) nach Seriennummer und Sprache
 //  - PS4: keine Quelle bekannt -> nur Upload
 import fs from 'node:fs';
@@ -33,6 +34,7 @@ export function coverCandidates(release) {
   const urls = [];
   if (release.platform === 'PS2') {
     for (const s of serials) urls.push(`https://raw.githubusercontent.com/xlenore/ps2-covers/main/covers/default/${encodeURIComponent(s)}.jpg`);
+    for (const s of serials) urls.push(`https://raw.githubusercontent.com/xlenore/ps2-covers/main/covers/3d/${encodeURIComponent(s)}.png`);
   } else if (release.platform === 'PS3') {
     const langs = [...new Set([GAMETDB_LANG[release.country], 'EN', 'US'].filter(Boolean))];
     for (const s of serials) for (const l of langs) urls.push(`https://art.gametdb.com/ps3/cover/${l}/${encodeURIComponent(s.replace(/-/g, ''))}.jpg`);
