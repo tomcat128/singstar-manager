@@ -22,7 +22,7 @@ const state = {
   s: loadPrefs('s', { artist: '', title: '', platform: [], region: [], country: [], coll: '', min: 1, sort: 'artist' }),
   songLimit: PAGE, discLimit: 400,
   sel: [], // release ids selected for comparison (Strg+Klick)
-  cmpQ: '', cmpDiffOnly: false,
+  cmpQ: '', cmpDiffOnly: false, cmpMissing: false,
 };
 
 function loadPrefs(key, def) {
@@ -69,6 +69,16 @@ async function load() {
 
 const countryName = (cc) => state.countries[cc]?.name || cc;
 const collOf = (id) => state.coll.get(id);
+const isOwned = (id) => collOf(id)?.status === 'owned';
+// Discs aus der Sammlung, auf denen ein Song ist (optional ohne bestimmte Discs)
+const ownedVia = (songId, exclude = []) => (state.songDiscs.get(songId) || []).filter((r) => isOwned(r.id) && !exclude.includes(r.id));
+const discLabel = (r) => `${r.platform} · ${shortTitle(r)} · ${r.country}`;
+// Marker "über andere Disc der Sammlung verfügbar"
+function viaBadge(via) {
+  if (!via.length) return '';
+  const tip = 'Schon in deiner Sammlung über: ' + via.map((r) => `${r.title} (${r.platform}, ${countryName(r.country)})`).join(', ');
+  return `<span class="via" title="${esc(tip)}">↪ ${esc(discLabel(via[0]))}${via.length > 1 ? ` +${via.length - 1}` : ''}</span>`;
+}
 
 // ---------------------------------------------------------------- filter UI
 function chipGroup(el, options, selected, onChange, multi = true) {
@@ -200,7 +210,7 @@ function discRow(r) {
   const si = state.sel.indexOf(r.id);
   return `<div class="row ${c?.status || ''} ${si >= 0 ? 'selected' : ''}" data-id="${esc(r.id)}" ${si >= 0 ? `data-letter="${LETTERS[si]}"` : ''}>
     <div><span class="badge ${r.platform}">${r.platform}</span></div>
-    <div><div class="t">${esc(r.title)}</div><div class="sub">${esc(sub)}${r.custom ? ' <span class="badge custom">eigene</span>' : ''}</div></div>
+    <div><div class="t">${esc(r.title)}${c?.status === 'owned' ? ' <span class="badge own">✓ Besitz</span>' : c?.status === 'wishlist' ? ' <span class="badge wish">★ Wunsch</span>' : ''}</div><div class="sub">${esc(sub)}${r.custom ? ' <span class="badge custom">eigene</span>' : ''}</div></div>
     <div class="cc-cell ccol"><span class="badge cc">${esc(r.country)}</span><span>${esc(countryName(r.country))}</span></div>
     <div class="regcol"><span class="badge reg ${esc(r.region)}">${esc(r.region)}</span></div>
     <div class="yearcol muted">${r.year || '–'}</div>
@@ -317,12 +327,14 @@ function showRelease(id) {
   const songs = r.songs.map((sid) => state.songs.get(sid)).filter(Boolean).sort((a, b) => a.artist.localeCompare(b.artist, 'de') || a.title.localeCompare(b.title, 'de'));
   const siblings = state.releases.filter((x) => x.game === r.game && x.id !== r.id);
   const variantOpts = r.variants.flatMap((v) => v.serials.length ? [v.serials[0]] : []);
+  const haveVia = isOwned(r.id) ? 0 : songs.filter((s) => ownedVia(s.id, [r.id]).length).length;
   openDrawer(`
     <div class="badges">
       <span class="badge ${r.platform}">${r.platform}</span>
       <span class="badge reg ${esc(r.region)}">${esc(r.region)}</span>
       <span class="badge cc">${esc(r.country)}</span>
       <span class="badge status-${r.tracklist_status}">${STATUS_LABEL[r.tracklist_status]}</span>
+      ${isOwned(r.id) ? '<span class="badge own">✓ In meiner Sammlung</span>' : collOf(r.id)?.status === 'wishlist' ? '<span class="badge wish">★ Wunschliste</span>' : ''}
       ${r.custom ? '<span class="badge custom">selbst bearbeitet</span>' : ''}
     </div>
     <h2>${esc(r.title)}</h2>
@@ -360,8 +372,9 @@ function showRelease(id) {
     </tbody></table>` : ''}
 
     <h3>Titelliste (${songs.length || 'unbekannt'})</h3>
+    ${songs.length && !isOwned(r.id) && haveVia ? `<p class="havebox"><b>${haveVia}</b> von ${songs.length} Songs hast du schon über andere Discs deiner Sammlung (↪) · <b>${songs.length - haveVia}</b> wären neu für dich.</p>` : ''}
     ${songs.length ? `<input type="search" id="track-filter" placeholder="In der Titelliste suchen …" style="margin-bottom:8px">
-      <ol class="tracks" id="tracks">${songs.map((s) => `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}"><span class="a">${esc(s.artist)}</span> – ${esc(s.title)}</li>`).join('')}</ol>`
+      <ol class="tracks" id="tracks">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''}"><span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
       : '<p class="muted">Für diese Disc ist keine Titelliste bekannt. Du kannst sie über „Bearbeiten“ ergänzen.</p>'}
 
     ${r.notes.length ? `<h3>Hinweise</h3><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
@@ -457,9 +470,9 @@ function updateSel() {
   if (!state.sel.length) { bar.hidden = true; return; }
   const discs = state.sel.map((id) => state.releases.find((r) => r.id === id));
   bar.innerHTML = `${discs.map((r, i) => `
-      <span class="selchip L${i}" data-sel="open" data-id="${esc(r.id)}" title="${esc(r.title)} öffnen">
+      <span class="selchip L${i} ${isOwned(r.id) ? 'owned' : ''}" data-sel="open" data-id="${esc(r.id)}" title="${esc(r.title)} öffnen">
         <b class="letter">${LETTERS[i]}</b><span class="badge ${r.platform}">${r.platform}</span><span class="badge cc">${esc(r.country)}</span>
-        <span class="selt">${esc(r.title)}</span><button class="x" data-sel="drop" data-id="${esc(r.id)}" title="Entfernen">×</button>
+        <span class="selt">${esc(r.title)}</span>${isOwned(r.id) ? '<span class="own-dot" title="In meiner Sammlung">✓</span>' : ''}<button class="x" data-sel="drop" data-id="${esc(r.id)}" title="Entfernen">×</button>
       </span>`).join('')}
     ${discs.length < 2 ? '<span class="muted selhint">Strg/⌘ + Klick auf eine weitere Disc</span>' : '<button class="btn primary small" data-sel="compare">Songs vergleichen</button>'}
     <button class="btn ghost small" data-sel="clear">Auswahl aufheben</button>`;
@@ -478,13 +491,25 @@ function showCompare() {
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const unknown = discs.filter((r) => !r.songs.length);
 
+  const cmpIds = discs.map((r) => r.id);
+  const ownedMask = discs.reduce((m, r, i) => (isOwned(r.id) ? m | (1 << i) : m), 0);
+  // Verfügbarkeit pro Song: 'direct' = auf einer Disc im Vergleich, die ich besitze; 'via' = über eine andere Disc der Sammlung
+  const avail = new Map();
+  for (const [id, m] of masks) {
+    if (m & ownedMask) avail.set(id, { kind: 'direct' });
+    else { const via = ownedVia(id, cmpIds); avail.set(id, via.length ? { kind: 'via', via } : { kind: 'none' }); }
+  }
+  const newFor = (r) => r.songs.filter((id) => avail.get(id)?.kind === 'none').length;
   const heads = discs.map((r, i) => {
     const excl = counts.get(1 << i) || 0;
-    return `<div class="cmp-card L${i}">
+    const own = isOwned(r.id);
+    return `<div class="cmp-card L${i} ${own ? 'owned' : ''}">
+      ${own ? '<div class="own-flag">✓ In meiner Sammlung</div>' : collOf(r.id)?.status === 'wishlist' ? '<div class="own-flag wish">★ Wunschliste</div>' : ''}
       <div class="cmp-card-top"><b class="letter">${LETTERS[i]}</b><span class="badge ${r.platform}">${r.platform}</span><span class="badge cc">${esc(r.country)}</span><span class="badge reg ${esc(r.region)}">${esc(r.region)}</span>${r.year ? `<span class="muted">${r.year}</span>` : ''}</div>
       <a class="link cmp-title" data-open="${esc(r.id)}">${esc(r.title)}</a>
-      <div class="muted small">${esc(countryName(r.country))}${collOf(r.id)?.status === 'owned' ? ' · <span class="plus">im Besitz</span>' : ''}</div>
+      <div class="muted small">${esc(countryName(r.country))}</div>
       <div class="cmp-nums">${r.songs.length ? `<b>${r.songs.length}</b> Songs · <b>${excl}</b> nur hier` : '<span class="minus">Titelliste unbekannt</span>'}${r.tracklist_status === 'inferred' ? ' <span class="badge status-inferred">abgeleitet</span>' : ''}</div>
+      ${!own && r.songs.length ? `<div class="cmp-nums">${newFor(r) ? `<b class="plus">${newFor(r)}</b> neu für deine Sammlung` : '<span class="muted">Alle Songs hast du schon</span>'}</div>` : ''}
     </div>`;
   }).join('');
 
@@ -493,11 +518,21 @@ function showCompare() {
     const a = new Set(discs[i].songs), shared = discs[j].songs.filter((id) => a.has(id)).length;
     pairs.push(`<span><b>${LETTERS[i]}</b> ∩ <b>${LETTERS[j]}</b>: ${shared}</span>`);
   }
-  // Eine Zeile pro Song, eine Spalte pro Disc: gemeinsame Songs stehen in derselben Zeile.
-  // Reihenfolge: zuerst Songs, die nur auf einer Disc sind (A, dann B, ...), dann teilweise gemeinsame, zuletzt die auf allen.
-  const rows = [...masks].map(([id, m]) => ({ s: state.songs.get(id), m })).filter((x) => x.s)
-    .sort((a, b) => popcount(a.m) - popcount(b.m) || lowBit(a.m) - lowBit(b.m) || a.m - b.m
-      || a.s.artist.localeCompare(b.s.artist, 'de') || a.s.title.localeCompare(b.s.title, 'de'));
+  // Eine Spalte pro Disc, eine Zeile pro Song; gemeinsame Songs stehen in derselben Zeile.
+  // Reihenfolge wie auf den Discs: Titelliste von A, die Songs der weiteren Discs werden
+  // jeweils hinter ihrem Vorgänger auf derselben Disc eingefügt.
+  const order = [];
+  const pos = new Map(); // song id -> index in order
+  for (const r of discs) {
+    let last = -1;
+    for (const id of r.songs) {
+      if (pos.has(id)) { last = pos.get(id); continue; }
+      order.splice(last + 1, 0, id);
+      last += 1;
+      order.forEach((sid, k) => pos.set(sid, k));
+    }
+  }
+  const rows = order.map((id) => ({ s: state.songs.get(id), m: masks.get(id) })).filter((x) => x.s);
   openDrawer(`
     <h2>Vergleich: ${n} Discs</h2>
     <div class="cmp-cards n${n}">${heads}</div>
@@ -510,22 +545,33 @@ function showCompare() {
     <div class="cmp-tools">
       <input type="search" id="cmp-q" placeholder="Songs filtern: Interpret oder Titel …" value="${esc(state.cmpQ)}">
       <label class="inline"><input type="checkbox" id="cmp-diff" ${state.cmpDiffOnly ? 'checked' : ''}> Nur Unterschiede</label>
+      <label class="inline"><input type="checkbox" id="cmp-missing" ${state.cmpMissing ? 'checked' : ''}> Nur Songs, die mir fehlen</label>
       <span class="muted" id="cmp-count"></span>
     </div>
-    <table class="t cmp-grid n${n}"><thead><tr>${discs.map((r, i) => `<th class="L${i}"><b class="letter">${LETTERS[i]}</b> <span class="badge ${r.platform}">${r.platform}</span> <span class="badge cc">${esc(r.country)}</span> <span class="muted">${r.songs.length} Songs</span></th>`).join('')}</tr></thead><tbody id="cmp-rows"></tbody></table>
+    <p class="legend muted small"><span class="badge own">✓ Besitz</span> Disc in deiner Sammlung · <span class="via">↪</span> Song hast du schon über eine andere Disc deiner Sammlung</p>
+    <table class="t cmp-grid n${n}"><thead><tr>${discs.map((r, i) => `<th class="L${i} ${isOwned(r.id) ? 'owned' : ''}"><b class="letter">${LETTERS[i]}</b> <span class="badge ${r.platform}">${r.platform}</span> <span class="badge cc">${esc(r.country)}</span> ${isOwned(r.id) ? '<span class="badge own">✓ Besitz</span>' : `<span class="muted">${r.songs.length} Songs</span>`}</th>`).join('')}</tr></thead><tbody id="cmp-rows"></tbody></table>
   `, true);
 
   const cell = (x) => `<span class="st">${esc(x.title)}</span><span class="sa">${esc(x.artist)}</span>`;
   const renderRows = () => {
     const q = norm(state.cmpQ);
-    const list = rows.filter((x) => (!state.cmpDiffOnly || x.m !== full) && (!q || (x.s._a + ' ' + x.s._t).includes(q)));
-    $('#cmp-rows').innerHTML = list.map((x) => `<tr data-song="${x.s.id}" class="${x.m === full ? 'shared' : 'diff'}">${discs.map((_, i) => (x.m & (1 << i) ? `<td class="L${i}">${cell(x.s)}</td>` : '<td class="gap"></td>')).join('')}</tr>`).join('')
+    const list = rows.filter((x) => (!state.cmpDiffOnly || x.m !== full) && (!state.cmpMissing || avail.get(x.s.id).kind === 'none') && (!q || (x.s._a + ' ' + x.s._t).includes(q)));
+    // Markierung in der Zelle einer Disc, die ich nicht besitze: ↪ = über eine andere Disc meiner Sammlung verfügbar
+    // (gemeinsame Songs mit einer Disc im Besitz sind schon an der grünen Spalte in derselben Zeile erkennbar)
+    const mark = (x, r) => {
+      if (isOwned(r.id)) return '';
+      const a = avail.get(x.s.id);
+      if (a.kind === 'via') return viaBadge(a.via);
+      return '';
+    };
+    $('#cmp-rows').innerHTML = list.map((x) => `<tr data-song="${x.s.id}" class="${x.m === full ? 'shared' : 'diff'} have-${avail.get(x.s.id).kind}">${discs.map((r, i) => (x.m & (1 << i) ? `<td class="L${i} ${isOwned(r.id) ? 'owned' : ''}">${cell(x.s)}${mark(x, r)}</td>` : '<td class="gap"></td>')).join('')}</tr>`).join('')
       || `<tr><td colspan="${n}" class="muted">Keine Songs für diesen Filter.</td></tr>`;
     $('#cmp-count').textContent = `${list.length} von ${rows.length} Songs`;
   };
   renderRows();
   $('#cmp-q').oninput = (e) => { state.cmpQ = e.target.value; renderRows(); };
   $('#cmp-diff').onchange = (e) => { state.cmpDiffOnly = e.target.checked; renderRows(); };
+  $('#cmp-missing').onchange = (e) => { state.cmpMissing = e.target.checked; renderRows(); };
   $('#cmp-rows').onclick = (e) => {
     const tr = e.target.closest('tr[data-song]'); if (!tr) return;
     showSong(+tr.dataset.song); addBackToCompare();
@@ -533,8 +579,6 @@ function showCompare() {
   $$('.cmp-title', $('#drawer-body')).forEach((a) => a.addEventListener('click', () => { showRelease(a.dataset.open); addBackToCompare(); }));
 }
 
-function lowBit(m) { return m & -m; }
-function popcount(m) { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; }
 
 function addBackToCompare() {
   $('#drawer-body').insertAdjacentHTML('afterbegin', '<button class="link back-cmp" type="button">← Zurück zum Vergleich</button>');

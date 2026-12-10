@@ -316,9 +316,6 @@ body.has-sel .toast { bottom: 86px; }
 .cmp-grid td.gap { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, .025) 6px 12px); }
 .cmp-grid td .st { display: block; font-weight: 600; }
 .cmp-grid td .sa { display: block; color: var(--muted); font-size: 12px; }
-.cmp-grid tr.shared td { background: none; }
-.cmp-grid tr.shared td .st { font-weight: 500; }
-.cmp-grid tr.diff + tr.shared td { border-top: 2px solid var(--line); }
 .cmp-grid tr[data-song] { cursor: pointer; }
 .cmp-grid tr[data-song]:hover td:not(.gap) { background: var(--panel2); }
 @media (max-width: 800px) {
@@ -326,3 +323,25 @@ body.has-sel .toast { bottom: 86px; }
   .cmp-tools input[type=search] { width: 100%; }
   .selchip { max-width: 100%; }
 }
+
+/* ownership markers */
+.row.owned { box-shadow: inset 4px 0 0 var(--ok); background: linear-gradient(90deg, rgba(62, 207, 142, .10), var(--panel) 40%); }
+.row.owned:hover { background: linear-gradient(90deg, rgba(62, 207, 142, .16), var(--panel2) 40%); }
+.row.wishlist { box-shadow: inset 4px 0 0 var(--warn); }
+.badge.own { background: rgba(62, 207, 142, .16); color: var(--ok); border: 1px solid rgba(62, 207, 142, .5); }
+.badge.wish { background: rgba(255, 181, 71, .12); color: var(--warn); border: 1px solid rgba(255, 181, 71, .45); }
+.row .t .badge { font-size: 10px; vertical-align: 1px; margin-left: 4px; }
+.via { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 5px; color: #7fd8ff; background: rgba(127, 216, 255, .1); border: 1px dashed rgba(127, 216, 255, .5); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.have-key { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 5px; color: var(--ok); background: rgba(62, 207, 142, .14); border: 1px solid rgba(62, 207, 142, .5); white-space: nowrap; }
+ol.tracks li.have { color: var(--muted); }
+.havebox { background: rgba(127, 216, 255, .07); border: 1px solid rgba(127, 216, 255, .3); padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+.selchip.owned { background: rgba(62, 207, 142, .12); }
+.own-dot { color: var(--ok); font-weight: 800; }
+.cmp-card.owned { outline: 2px solid var(--ok); outline-offset: -2px; background: linear-gradient(180deg, rgba(62, 207, 142, .12), var(--panel) 70%); }
+.own-flag { font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--ok); margin-bottom: 6px; }
+.own-flag.wish { color: var(--warn); }
+.cmp-grid th.owned { background: rgba(62, 207, 142, .1); }
+.cmp-grid td.owned:not(.gap) { background: rgba(62, 207, 142, .07); }
+.cmp-grid td .have-key, .cmp-grid td .via { margin-top: 3px; }
+.cmp-grid tr.have-via td:not(.gap):not(.avail) .st { color: #bfe9ff; }
+.legend { margin: 0 0 6px; }
