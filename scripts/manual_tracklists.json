@@ -1,0 +1,959 @@
+{
+ "_info": "Titellisten aus weiteren Quellen (nicht Wikipedia). Werden nach dem Abgleich mit redump.org per Release-ID eingetragen, aber nur, wenn die Disc noch keine Titelliste hat. Schreibweisen bekannter Songs sind an den Katalog angeglichen, offensichtliche Tippfehler der Quelle korrigiert.",
+ "tracklists": [
+  {
+   "release": "ps2-singstar-mallorca-party-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar Mallorca Party (PS2)",
+    "url": "https://gamecharts.ch/game/singstar-mallorca-party-ps2-7498"
+   },
+   "songs": [
+    [
+     "Almklausi",
+     "Ich Vermiss Dich (Wie Die Hölle) – Mallorca-Version"
+    ],
+    [
+     "Almklausi",
+     "LoLoLos Geht's"
+    ],
+    [
+     "Anna-Maria Zimmermann",
+     "Wer Ist Dieser DJ"
+    ],
+    [
+     "Arsenium",
+     "Rumadai"
+    ],
+    [
+     "Axel Fischer",
+     "Amsterdam"
+    ],
+    [
+     "Chris Marlow",
+     "Santa Maria"
+    ],
+    [
+     "Creme 21",
+     "Wann Wird's Mal Wieder Richtig Sommer"
+    ],
+    [
+     "Dieter De",
+     "Erna Kommt"
+    ],
+    [
+     "DJ Abschleppdienst",
+     "Party, Palmen, Weiber Und'n Bier (Beach Mix)"
+    ],
+    [
+     "DJ Ötzi",
+     "Hey Baby"
+    ],
+    [
+     "DJ Ötzi",
+     "Noch In 100.000 Jahren"
+    ],
+    [
+     "DJ Ötzi und Hermes House Band",
+     "Live Is Life"
+    ],
+    [
+     "Hermes House Band",
+     "Those Were The Days"
+    ],
+    [
+     "Jürgen",
+     "Immer Wenn Ich Traurig Bin"
+    ],
+    [
+     "Jürgen Drews",
+     "König Von Mallorca"
+    ],
+    [
+     "Krümel",
+     "Mädchen Mädchen"
+    ],
+    [
+     "Marco Bandero",
+     "Herzfest"
+    ],
+    [
+     "Michael Wendler",
+     "Sie Liebt Den DJ"
+    ],
+    [
+     "Michael Wendler",
+     "Nina"
+    ],
+    [
+     "Mickie Krause",
+     "Jan Pillemann Otze"
+    ],
+    [
+     "Mickie Krause",
+     "Orange Trägt Nur Die Müllabfuhr"
+    ],
+    [
+     "Peter Wackel",
+     "Manchmal Möchte Ich Schon Mit Dir"
+    ],
+    [
+     "Peter Wackel",
+     "Joana"
+    ],
+    [
+     "Right Said Fred",
+     "Stand Up (For The Champions)"
+    ],
+    [
+     "Schäfer Heinrich",
+     "Das Schäferlied"
+    ],
+    [
+     "Stefan Peters",
+     "Schwarze Natascha"
+    ],
+    [
+     "Strandgeier",
+     "Hände Hoch"
+    ],
+    [
+     "Tim Toupet",
+     "Ich bin Ein Döner"
+    ],
+    [
+     "Tim Toupet",
+     "So A Schöner Tag (Der Flieger)"
+    ],
+    [
+     "Zascha Moktan",
+     "Seit Mehr Als 1000 Jahren (Herz, Schmerz Und Dies Und Das)"
+    ]
+   ],
+   "note": "Gegenüber der PS3-Disc: „Mickie Krause – Jan Pillemann Otze“ statt „Nic – Ich will dich für immer“."
+  },
+  {
+   "release": "ps2-singstar-made-in-germany-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar Made in Germany (PS2)",
+    "url": "https://gamecharts.ch/game/singstar-made-in-germany-ps2-8011"
+   },
+   "songs": [
+    [
+     "2raumwohnung",
+     "Wir Werden Sehen"
+    ],
+    [
+     "Bananafishbones & Franka Potente",
+     "Easy Day"
+    ],
+    [
+     "BEN*JAMMIN",
+     "Spring"
+    ],
+    [
+     "Boney M.",
+     "Ma Baker"
+    ],
+    [
+     "Cassandra Steen",
+     "Darum Leben Wir"
+    ],
+    [
+     "Culcha Candela",
+     "Ey DJ"
+    ],
+    [
+     "Die Doofen",
+     "Mief! (Nimm Mich Jetzt, Auch Wenn Ich Stinke)"
+    ],
+    [
+     "Die Fantastischen Vier",
+     "Die Da!?!"
+    ],
+    [
+     "Die Prinzen",
+     "Millionär"
+    ],
+    [
+     "Die Toten Hosen",
+     "Alles Was War"
+    ],
+    [
+     "Eisblume",
+     "Eisblumen"
+    ],
+    [
+     "Extrabreit",
+     "Flieger, Grüß Mir Die Sonne"
+    ],
+    [
+     "Fury In The Slaughterhouse",
+     "When I'm Dead And Gone"
+    ],
+    [
+     "Guano Apes",
+     "You Can't Stop Me"
+    ],
+    [
+     "H-Blockx",
+     "Countdown To Insanity"
+    ],
+    [
+     "Karat",
+     "Über Sieben Brücken Musst Du Gehn"
+    ],
+    [
+     "Killerpilze",
+     "Liebmichhassmich"
+    ],
+    [
+     "Lucilectric",
+     "Mädchen"
+    ],
+    [
+     "Max Herre mit Joy Denalane",
+     "1ste Liebe"
+    ],
+    [
+     "Melanie Thornton",
+     "Love How You Love Me"
+    ],
+    [
+     "Milli Vanilli",
+     "Girl You Know It's True"
+    ],
+    [
+     "Nena, Olli & Remmler",
+     "Ich Kann Nix Dafür"
+    ],
+    [
+     "PUR",
+     "Lena"
+    ],
+    [
+     "Rosenstolz",
+     "Wie Weit Ist Vorbei"
+    ],
+    [
+     "Sandra",
+     "Maria Magdalena"
+    ],
+    [
+     "Sarah Connor",
+     "From Sarah With Love"
+    ],
+    [
+     "Scorpions",
+     "Send Me An Angel"
+    ],
+    [
+     "Selig",
+     "Schau Schau"
+    ],
+    [
+     "Tomte",
+     "Ich Sang Die Ganze Zeit Von Dir"
+    ],
+    [
+     "Wolfgang Petry",
+     "Bronze, Silber Und Gold (Live)"
+    ]
+   ]
+  },
+  {
+   "release": "ps2-singstar-chartbreaker-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar Chartbreaker (PS2)",
+    "url": "https://gamecharts.ch/game/singstar-chartbreaker-ps2-8147"
+   },
+   "songs": [
+    [
+     "Adamski",
+     "Killer"
+    ],
+    [
+     "Ann Lee",
+     "2 Times"
+    ],
+    [
+     "Baltimora",
+     "Tarzan Boy"
+    ],
+    [
+     "Black",
+     "Wonderful Life"
+    ],
+    [
+     "Charles and Eddie",
+     "Would I Lie To You"
+    ],
+    [
+     "China Crisis",
+     "Wishful Thinking"
+    ],
+    [
+     "Cinema Bizarre",
+     "Lovesongs (They Kill Me)"
+    ],
+    [
+     "Daryl Braithwaite",
+     "One Summer"
+    ],
+    [
+     "David Dundas",
+     "Jeans On"
+    ],
+    [
+     "Eighth Wonder",
+     "I'm Not Scared"
+    ],
+    [
+     "Emilia",
+     "Big, Big World"
+    ],
+    [
+     "Harpo",
+     "Moviestar"
+    ],
+    [
+     "Joshua Kadison",
+     "Jessie"
+    ],
+    [
+     "Lisa Stansfield",
+     "All Around The World"
+    ],
+    [
+     "Marc Almond feat. Gene Pitney",
+     "Something's Gotten Hold Of My Heart"
+    ],
+    [
+     "Marshall Hain",
+     "Dancing In The City"
+    ],
+    [
+     "Max Werner",
+     "Rain In May"
+    ],
+    [
+     "Maxi Priest",
+     "Close To You"
+    ],
+    [
+     "OMC",
+     "How Bizarre"
+    ],
+    [
+     "Orange Blue",
+     "She's Got That Light (Orange Mix)"
+    ],
+    [
+     "P. M. Sampson",
+     "We Love To Love"
+    ],
+    [
+     "Ashford & Simpson",
+     "Solid"
+    ],
+    [
+     "Samantha Fox",
+     "Touch Me (I Want Your Body)"
+    ],
+    [
+     "Sniff'n The Tears",
+     "Driver's Seat"
+    ],
+    [
+     "Talk Talk",
+     "Such A Shame"
+    ],
+    [
+     "Tasmin Archer",
+     "Sleeping Satellite"
+    ],
+    [
+     "Thomas Godoj",
+     "Love Is You"
+    ],
+    [
+     "Thompson Twins",
+     "Doctor! Doctor!"
+    ],
+    [
+     "Watershed",
+     "Indigo girl"
+    ],
+    [
+     "Whigfield",
+     "Saturday Night"
+    ]
+   ]
+  },
+  {
+   "release": "ps2-singstar-motown-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar Motown (PS2)",
+    "url": "https://gamecharts.ch/game/singstar-motown-ps2-7531"
+   },
+   "songs": [
+    [
+     "David Ruffin",
+     "Put A Little Love In Your Heart"
+    ],
+    [
+     "Diana Ross & The Supremes",
+     "Reflections"
+    ],
+    [
+     "Jimmy Ruffin",
+     "What Becomes Of The Broken Hearted"
+    ],
+    [
+     "Lionel Richie",
+     "My Destiny"
+    ],
+    [
+     "Martha Reeves & The Vandellas",
+     "Jimmy Mack"
+    ],
+    [
+     "Martha Reeves & The Vandellas",
+     "Nowhere To Run"
+    ],
+    [
+     "Marvin Gaye",
+     "Let's Get It On"
+    ],
+    [
+     "Marvin Gaye",
+     "What's Going On?"
+    ],
+    [
+     "Marvin Gaye & Kim Weston",
+     "It Takes Two"
+    ],
+    [
+     "Mary Wells",
+     "My Guy"
+    ],
+    [
+     "Rick James",
+     "Super Freak"
+    ],
+    [
+     "Smokey Robinson",
+     "Being With You"
+    ],
+    [
+     "Smokey Robinson And The Miracles",
+     "The Tracks Of My Tears"
+    ],
+    [
+     "Stevie Wonder",
+     "For Once in My Life"
+    ],
+    [
+     "The Commodores",
+     "Brick House"
+    ],
+    [
+     "The Commodores",
+     "Easy"
+    ],
+    [
+     "The Contours",
+     "Do You Love Me"
+    ],
+    [
+     "The Four Tops",
+     "Reach Out I'll Be There"
+    ],
+    [
+     "The Isley Brothers",
+     "This Old Heart Of Mine (Is Weak For You)"
+    ],
+    [
+     "The Jackson 5",
+     "ABC"
+    ],
+    [
+     "The Miracles",
+     "Love Machine"
+    ],
+    [
+     "The Supremes",
+     "You Can't Hurry Love"
+    ],
+    [
+     "The Temptations",
+     "Get Ready"
+    ],
+    [
+     "The Temptations",
+     "Papa Was A Rollin' Stone"
+    ],
+    [
+     "The Velvelettes",
+     "Needle In A Haystack"
+    ]
+   ]
+  },
+  {
+   "release": "ps2-singstar-r-b-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar R&B (PS2)",
+    "url": "https://gamecharts.ch/game/singstar-r-b-ps2-6159"
+   },
+   "songs": [
+    [
+     "Amerie",
+     "1 Thing"
+    ],
+    [
+     "Amy Winehouse",
+     "Back To Black"
+    ],
+    [
+     "Anastacia",
+     "I'm Outta Love"
+    ],
+    [
+     "Beverley Knight",
+     "Come As You Are"
+    ],
+    [
+     "Black Eyed Peas",
+     "Pump It"
+    ],
+    [
+     "Chris Brown",
+     "Yo (Excuse Me Miss)"
+    ],
+    [
+     "Christina Milian",
+     "AM to PM"
+    ],
+    [
+     "Corinne Bailey Rae",
+     "I'd Like To"
+    ],
+    [
+     "Destiny's Child",
+     "Bootylicious"
+    ],
+    [
+     "Diana Ross & The Supremes",
+     "Baby Love"
+    ],
+    [
+     "DJ Jazzy Jeff & The Fresh Prince",
+     "Summertime"
+    ],
+    [
+     "Edwin Starr",
+     "War"
+    ],
+    [
+     "En Vogue",
+     "My Lovin' (You're Never Gonna Get It)"
+    ],
+    [
+     "The Four Tops",
+     "I Can't Help Myself"
+    ],
+    [
+     "Gwen Stefani",
+     "Hollaback Girl"
+    ],
+    [
+     "Inner City",
+     "Good Life"
+    ],
+    [
+     "Jamelia",
+     "Thank You"
+    ],
+    [
+     "Jamiroquai",
+     "Alright"
+    ],
+    [
+     "Luther Vandross",
+     "Never Too Much"
+    ],
+    [
+     "Mark Ronson feat. Daniel Merriweather",
+     "Stop me"
+    ],
+    [
+     "Marvin Gaye & Tammi Terrell",
+     "Ain't No Mountain High Enough"
+    ],
+    [
+     "Outkast",
+     "Idlewild Blue (Don'tchu Worry' Bout Me)"
+    ],
+    [
+     "The Pussycat Dolls",
+     "Buttons"
+    ],
+    [
+     "Rihanna",
+     "We Ride"
+    ],
+    [
+     "Salt-N-Pepa",
+     "Push It"
+    ],
+    [
+     "Sugababes",
+     "Ugly"
+    ],
+    [
+     "The 411",
+     "Dumb"
+    ],
+    [
+     "Whitney Houston",
+     "My Love Is Your Love"
+    ],
+    [
+     "Womack & Womack",
+     "Teardrops"
+    ],
+    [
+     "Martha Reeves & The Vandellas",
+     "Dancing In The Street"
+    ]
+   ],
+   "note": "Die Quelle nennt 29 von 30 Songs; „Martha Reeves & The Vandellas – Dancing In The Street“ aus der UK-Fassung ergänzt."
+  },
+  {
+   "release": "ps2-singstar-best-of-disney-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar Best of Disney (PS2)",
+    "url": "https://gamecharts.ch/game/singstar-best-of-disney-ps2-7151"
+   },
+   "songs": [
+    [
+     "101 Dalmatiner",
+     "Cruella De Vil"
+    ],
+    [
+     "Aladdin",
+     "Ein Traum wird wahr"
+    ],
+    [
+     "Die Schöne und das Biest",
+     "Die Schöne und das Biest"
+    ],
+    [
+     "Cinderella",
+     "Bibbidi Babbidi Bu"
+    ],
+    [
+     "Cinderella",
+     "Cinderella Arbeitslied"
+    ],
+    [
+     "Susi und Strolch",
+     "Dieser Tramp"
+    ],
+    [
+     "Peter Pan",
+     "Geh'n wir auf den Kriegspfad"
+    ],
+    [
+     "Peter Pan",
+     "Flieg ins Glück"
+    ],
+    [
+     "Dornröschen",
+     "Warum nur?"
+    ],
+    [
+     "Dornröschen",
+     "Traum-Walzer"
+    ],
+    [
+     "Tarzan",
+     "So ein Mann"
+    ],
+    [
+     "Aristocats",
+     "Katzen brauchen furchtbar viel Musik"
+    ],
+    [
+     "Das Dschungelbuch",
+     "Probiers mal mit Gemütlichkeit"
+    ],
+    [
+     "Das Dschungelbuch",
+     "Ich wäre gern wie Du"
+    ],
+    [
+     "Der König der Löwen",
+     "Der ewige Kreis"
+    ],
+    [
+     "Der König der Löwen",
+     "Ich will jetzt gleich König sein"
+    ],
+    [
+     "Arielle die Meerjungfrau",
+     "Nur ein Kuss"
+    ],
+    [
+     "Arielle die Meerjungfrau",
+     "Unten im Meer"
+    ],
+    [
+     "Toy Story",
+     "Du hast 'n Freund in mir"
+    ],
+    [
+     "Winnie Puuh",
+     "Mitten im Hundert-Morgen-Wald"
+    ]
+   ],
+   "note": "Deutsche Filmfassungen der Disney-Songs (Interpret = Film)."
+  },
+  {
+   "release": "ps2-singstar-fussballhits-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar Fussballhits (PS2)",
+    "url": "https://gamecharts.ch/game/singstar-fussballhits-ps2-8526"
+   },
+   "songs": [
+    [
+     "Almklausi",
+     "LoLoLos Geht's"
+    ],
+    [
+     "Baddiel, Skinner & Lightning Seeds",
+     "Three Lions 98"
+    ],
+    [
+     "Baschi",
+     "Bring En Hei"
+    ],
+    [
+     "Bayern-Fans United",
+     "Stern Des Südens"
+    ],
+    [
+     "Bob Sinclar",
+     "Love Generation"
+    ],
+    [
+     "Bruder Leichtfuss",
+     "Deutsche Nationalhymne"
+    ],
+    [
+     "Chris Rabatz",
+     "Steht Auf"
+    ],
+    [
+     "Chris Rabatz & The KingZ",
+     "Die Hände Zum Himmel"
+    ],
+    [
+     "Christina Stürmer",
+     "Fieber"
+    ],
+    [
+     "Die Original Deutschmacher",
+     "Lebenslang Grün-Weiss"
+    ],
+    [
+     "Die Toten Hosen",
+     "Bayern"
+    ],
+    [
+     "DJ Ötzi",
+     "Hey Baby"
+    ],
+    [
+     "Ees powered by Mama Afrika",
+     "Salutation - The Vuvuzela Song"
+    ],
+    [
+     "Franz Beckenbauer",
+     "Gute Freunde Kann Niemand Trennen"
+    ],
+    [
+     "Gerry & The Pacemakers",
+     "You'll Never Walk Alone"
+    ],
+    [
+     "Heinz",
+     "Fussballspielen"
+    ],
+    [
+     "Helli & Die Schlachtenbummler",
+     "Einer Kickt Noch Rein"
+    ],
+    [
+     "Höhner",
+     "Mer Stonn Zo Dir, FC Kölle"
+    ],
+    [
+     "Höhner",
+     "Wenn Nicht Jetzt, Wann Dann? (Fussball-Version)"
+    ],
+    [
+     "Hot Chocolate",
+     "Everyone's A Winner"
+    ],
+    [
+     "Jürgen & Libero5",
+     "Deutschland Ist Der Geilste Club Der Welt"
+    ],
+    [
+     "Lotto King Karl",
+     "Hamburg, Meine Fussballperle"
+    ],
+    [
+     "Matze Knop",
+     "Numero Uno"
+    ],
+    [
+     "Nelly Furtado",
+     "Força"
+    ],
+    [
+     "Peter Wackel",
+     "Ladioo (Fussball-Mix)"
+    ],
+    [
+     "Revolverheld",
+     "Helden 2008"
+    ],
+    [
+     "Sportfreunde Stiller",
+     "'54, '74, '90, 2010"
+    ],
+    [
+     "Stefan Peters feat. Gotthilf Fischer",
+     "Ein Stern, Der Über Deutschland Steht"
+    ],
+    [
+     "Tim Toupet",
+     "Aber Dich Gibt's Nur Einmal Für Mich (WM-Version)"
+    ],
+    [
+     "Tim Toupet",
+     "So Ein Schöner Tag (Fliegerlied) (Fussball-Deutschland-Version)"
+    ]
+   ]
+  },
+  {
+   "release": "ps3-singstar-fussballhits-de",
+   "same_as": "ps2-singstar-fussballhits-de",
+   "status": "inferred",
+   "source": {
+    "name": "gamecharts.ch: SingStar Fussballhits (PS3)",
+    "url": "https://gamecharts.ch/game/singstar-fussballhits-ps3-8499"
+   },
+   "note": "Titelliste von der PS2-Fassung übernommen; laut Quelle dieselbe Auswahl auf PS3 und PS2."
+  },
+  {
+   "release": "ps3-singstar-die-eiskonigin-vollig-unverfroren-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar Die Eiskönigin – Völlig unverfroren (PS3)",
+    "url": "https://gamecharts.ch/game/singstar-die-eiskonigin-vollig-unverfroren-ps3-18091"
+   },
+   "songs": [
+    [
+     "Demi Lovato",
+     "Let It Go"
+    ],
+    [
+     "Besetzung",
+     "Kaltes Herz"
+    ],
+    [
+     "Anna",
+     "Willst du einen Schneemann bauen?"
+    ],
+    [
+     "Anna & Elsa",
+     "Zum ersten Mal"
+    ],
+    [
+     "Anna & Hans",
+     "Liebe öffnet Tür'n"
+    ],
+    [
+     "Elsa",
+     "Lass jetzt los"
+    ],
+    [
+     "Kristoff",
+     "Rentiere sind besser als Menschen"
+    ],
+    [
+     "Olaf",
+     "Im Sommer"
+    ],
+    [
+     "Anna & Elsa",
+     "Zum ersten Mal (Reprise)"
+    ],
+    [
+     "Trolle",
+     "Aufpolieren"
+    ]
+   ]
+  },
+  {
+   "release": "ps4-singstar-die-eiskonigin-vollig-unverfroren-de",
+   "source": {
+    "name": "gamecharts.ch: SingStar Die Eiskönigin – Völlig unverfroren (PS4)",
+    "url": "https://gamecharts.ch/game/singstar-die-eiskonigin-vollig-unverfroren-ps4-18090"
+   },
+   "songs": [
+    [
+     "Demi Lovato",
+     "Let It Go"
+    ],
+    [
+     "Besetzung",
+     "Kaltes Herz"
+    ],
+    [
+     "Anna",
+     "Willst du einen Schneemann bauen?"
+    ],
+    [
+     "Anna & Elsa",
+     "Zum ersten Mal"
+    ],
+    [
+     "Anna & Hans",
+     "Liebe öffnet Tür'n"
+    ],
+    [
+     "Elsa",
+     "Lass jetzt los"
+    ],
+    [
+     "Kristoff",
+     "Rentiere sind besser als Menschen"
+    ],
+    [
+     "Olaf",
+     "Im Sommer"
+    ],
+    [
+     "Anna & Elsa",
+     "Zum ersten Mal (Reprise)"
+    ],
+    [
+     "Trolle",
+     "Aufpolieren"
+    ]
+   ]
+  }
+ ]
+}

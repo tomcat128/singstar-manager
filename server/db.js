@@ -2,6 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const J = (v) => JSON.stringify(v ?? []);
 const P = (v) => { try { return JSON.parse(v || '[]'); } catch { return []; } };
@@ -69,8 +70,13 @@ function upsertSong(db, artist, title, custom = 0) {
 }
 
 /** Import (or update from) data/catalog.json. Releases edited by the user (custom = 1) are left alone. */
+export function catalogHash(catalogFile) {
+  return crypto.createHash('sha1').update(fs.readFileSync(catalogFile)).digest('hex');
+}
+
 export function importCatalog(db, catalogFile) {
   const cat = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
+  const hash = catalogHash(catalogFile);
   const songById = new Map(cat.songs.map((s) => [s.id, s]));
   const stats = { releases: 0, skipped: 0, songs: 0 };
   tx(db, () => {
@@ -99,6 +105,7 @@ export function importCatalog(db, catalogFile) {
     db.exec('DELETE FROM songs WHERE custom = 0 AND id NOT IN (SELECT song_id FROM release_songs)');
     stats.songs = db.prepare('SELECT COUNT(*) AS n FROM songs').get().n;
     setMeta(db, 'catalog_generated', cat.generated);
+    setMeta(db, 'catalog_hash', hash);
     setMeta(db, 'catalog_imported', now);
     setMeta(db, 'countries', JSON.stringify(cat.countries));
     setMeta(db, 'license_note', cat.license_note || '');

@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   openDb, importCatalog, fullCatalog, setCollection, removeCollection, saveRelease, deleteRelease,
-  updateSong, exportUserData, importUserData, getMeta, getRelease, httpError,
+  updateSong, exportUserData, importUserData, getMeta, getRelease, httpError, catalogHash,
 } from './db.js';
 import { createCoverStore } from './covers.js';
 
@@ -27,11 +27,10 @@ if (!getMeta(db, 'catalog_imported')) {
   const s = importCatalog(db, CATALOG);
   console.log(`Katalog importiert: ${s.releases} Releases, ${s.songs} Songs`);
 } else if (process.env.AUTO_UPDATE_CATALOG !== '0') {
-  // update catalog data when a newer catalog.json ships with the app
-  const cat = JSON.parse(fs.readFileSync(CATALOG, 'utf8'));
-  if (cat.generated && cat.generated !== getMeta(db, 'catalog_generated')) {
+  // Katalog neu einlesen, sobald sich catalog.json geändert hat (Prüfsumme, nicht nur das Datum)
+  if (catalogHash(CATALOG) !== getMeta(db, 'catalog_hash')) {
     const s = importCatalog(db, CATALOG);
-    console.log(`Katalog aktualisiert (${cat.generated}): ${s.releases} Releases, ${s.skipped} eigene Änderungen behalten`);
+    console.log(`Katalog aktualisiert: ${s.releases} Releases, ${s.skipped} eigene Änderungen behalten`);
   }
 }
 

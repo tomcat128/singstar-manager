@@ -78,6 +78,7 @@ Der Katalog liegt versioniert in `data/catalog.json` und wird mit `scripts/build
 
 - **Titellisten:** Wikipedia (en, de, es, it, fr, fi, pl, no), Lizenz CC BY-SA 4.0
 - **Disc-Daten** (Seriennummern, Editionen, Sprachen, Regionen): [redump.org](http://redump.org)
+- **Weitere Titellisten:** [gamecharts.ch](https://gamecharts.ch) für einige deutsche Ausgaben, gepflegt in `scripts/manual_tracklists.json` (Quelle je Disc angegeben)
 - **Cover:** werden nicht mitgeliefert, sondern beim ersten Öffnen einer Disc anhand der Seriennummer geladen und in `DATA_DIR/covers` zwischengespeichert. PS2: [xlenore/ps2-covers](https://github.com/xlenore/ps2-covers), PS3: [GameTDB](https://www.gametdb.com). Für PS4 und fehlende Cover kann in der Detailansicht ein eigenes Bild hochgeladen werden (`DATA_DIR/covers/custom`, nicht im JSON-Backup enthalten).
 
 ```bash

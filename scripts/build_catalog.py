@@ -655,6 +655,34 @@ def merge_redump(discs):
 # --------------------------------------------------------------------------
 # 4) Manual additions (PS4 + known discs missing in the sources above)
 # --------------------------------------------------------------------------
+MANUAL_LISTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_tracklists.json")
+
+
+def load_manual_lists():
+    """Titellisten aus weiteren Quellen (scripts/manual_tracklists.json), per Release-ID."""
+    with open(MANUAL_LISTS, encoding="utf-8") as f:
+        data = json.load(f)
+    for t in data["tracklists"]:
+        r = releases.get(t["release"])
+        if not r:
+            print(f"  WARNUNG: Release {t['release']} nicht gefunden")
+            continue
+        if r["songs"]:
+            print(f"  {t['release']}: hat schon eine Titelliste, übersprungen")
+            continue
+        if "same_as" in t:
+            ref = releases[t["same_as"]]
+            r["songs"] = list(ref["songs"])
+            r["tracklist_sources"].append(t["source"])
+            r["notes"].append(t["note"])
+            n = len(r["songs"])
+        else:
+            n = add_songs(r, [tuple(x) for x in t["songs"]], t["source"], note=t.get("note"))
+        if t.get("status"):
+            r["tracklist_status"] = t["status"]
+        print(f"  {t['release']}: {n} Songs ({t['source']['name']})")
+
+
 def manual():
     # PS4 releases (no redump data). PS4 discs are region-free and were sold in PAL territories.
     for cc in ("UK", "DE", "PL"):
@@ -746,11 +774,13 @@ def main():
     print(f"  {len(discs)} Discs")
     merge_redump(discs)
     manual()
+    print("Lade weitere Titellisten (manual_tracklists.json) …")
+    load_manual_lists()
     song_list, rel = finalize()
     catalog = dict(
         version=1,
         generated=datetime.date.today().isoformat(),
-        license_note="Titellisten aus Wikipedia (CC BY-SA 4.0), Disc-Daten von redump.org.",
+        license_note="Titellisten aus Wikipedia (CC BY-SA 4.0) und gamecharts.ch, Disc-Daten von redump.org.",
         countries={k: dict(name=v[0], region=v[1]) for k, v in COUNTRIES.items()},
         releases=rel,
         songs=song_list,
