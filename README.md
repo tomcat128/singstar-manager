@@ -51,6 +51,19 @@ npm start            # http://localhost:3000
 | `AUTH_USER` / `AUTH_PASSWORD` | leer | Basic-Auth-Zugangsdaten |
 | `AUTO_UPDATE_CATALOG` | `1` | Neuere `catalog.json` beim Start automatisch einlesen |
 
+### Betrieb ohne Docker auf einem Server (Cron + Reverse-Proxy)
+
+Vorlagen liegen in `deploy/native/`:
+
+1. Repo klonen, `deploy/native/env.example` nach `../singstar-manager.env` kopieren und anpassen (`chmod 600`)
+2. Cron-Einträge setzen. Das Skript startet die App nur, wenn sie nicht schon läuft:
+   ```
+   @reboot     /pfad/singstar-manager/deploy/native/start.sh
+   */5 * * * * /pfad/singstar-manager/deploy/native/start.sh
+   ```
+3. Reverse-Proxy (z. B. Caddy, siehe `singstar.caddy.example`) auf `HOST:PORT` zeigen lassen
+4. Update: `git pull`, dann den Prozess beenden (`kill $(cat $DATA_DIR/app.pid)`); Cron startet ihn binnen 5 Minuten neu, oder `start.sh` direkt aufrufen
+
 ## Daten
 
 Der Katalog liegt versioniert in `data/catalog.json` und wird mit `scripts/build_catalog.py` aus öffentlichen Quellen erzeugt:

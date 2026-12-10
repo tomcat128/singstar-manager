@@ -1,0 +1,4 @@
+# Caddy-Site-Block, wenn Caddy im Docker-Container läuft und die App auf dem Host
+singstar.example.com {
+	reverse_proxy host.docker.internal:9010
+}
