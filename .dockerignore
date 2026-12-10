@@ -1,0 +1,5 @@
+.git
+scripts/.cache
+data/*.db
+data/*.db-*
+node_modules

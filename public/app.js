@@ -1,0 +1,618 @@
+// SingStar Manager – frontend (vanilla JS, no build step)
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+const PLATFORMS = ['PS2', 'PS3', 'PS4'];
+const REGIONS = ['PAL', 'NTSC-U/C', 'NTSC-J/Asia'];
+const COLL_OPTS = [['', 'Alle'], ['owned', 'Besitze ich'], ['wishlist', 'Wunschliste'], ['missing', 'Fehlt mir']];
+const TRACK_OPTS = [['', 'Alle'], ['known', 'Bekannt'], ['inferred', 'Abgeleitet'], ['unknown', 'Unbekannt']];
+const STATUS_LABEL = { known: 'Titelliste bekannt', inferred: 'Titelliste abgeleitet', unknown: 'Titelliste unbekannt' };
+const CONDITIONS = ['', 'Neu / versiegelt', 'Sehr gut', 'Gut', 'Akzeptabel', 'Nur Disc', 'Defekt'];
+const PAGE = 150;
+
+const state = {
+  data: null, releases: [], songs: new Map(), coll: new Map(), countries: {},
+  songDiscs: new Map(), // song id -> [release]
+  tab: 'discs',
+  d: loadPrefs('d', { q: '', platform: [], region: [], country: [], game: '', lang: '', yfrom: '', yto: '', coll: '', track: '', song: '', sort: 'title', group: false }),
+  s: loadPrefs('s', { artist: '', title: '', platform: [], region: [], country: [], coll: '', min: 1, sort: 'artist' }),
+  songLimit: PAGE, discLimit: 400,
+};
+
+function loadPrefs(key, def) {
+  try { return { ...def, ...JSON.parse(localStorage.getItem('ssm-' + key) || '{}') }; } catch { return def; }
+}
+function savePrefs() {
+  localStorage.setItem('ssm-d', JSON.stringify(state.d));
+  localStorage.setItem('ssm-s', JSON.stringify(state.s));
+}
+
+async function api(method, url, body) {
+  const res = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || res.statusText);
+  return out;
+}
+
+function toast(msg, err = false) {
+  const t = $('#toast');
+  t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600);
+}
+
+// ---------------------------------------------------------------- data
+async function load() {
+  const data = await api('GET', 'api/catalog');
+  state.data = data;
+  state.countries = data.countries;
+  state.releases = data.releases;
+  state.songs = new Map(data.songs.map((s) => [s.id, s]));
+  state.coll = new Map(data.collection.map((c) => [c.release_id, c]));
+  state.songDiscs = new Map();
+  for (const r of state.releases) {
+    r._search = norm([r.title, r.game, r.serials.join(' '), r.country, state.countries[r.country]?.name, r.notes.join(' ')].join(' '));
+    for (const sid of r.songs) {
+      if (!state.songDiscs.has(sid)) state.songDiscs.set(sid, []);
+      state.songDiscs.get(sid).push(r);
+    }
+  }
+  for (const s of state.songs.values()) s._a = norm(s.artist), s._t = norm(s.title);
+  buildFilterUi();
+  renderAll();
+}
+
+const countryName = (cc) => state.countries[cc]?.name || cc;
+const collOf = (id) => state.coll.get(id);
+
+// ---------------------------------------------------------------- filter UI
+function chipGroup(el, options, selected, onChange, multi = true) {
+  el.innerHTML = options.map(([v, label, n]) =>
+    `<button type="button" class="chip${(multi ? selected.includes(v) : selected === v) ? ' on' : ''}" data-v="${esc(v)}">${esc(label)}${n != null ? `<span class="n">${n}</span>` : ''}</button>`).join('');
+  el.onclick = (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const v = b.dataset.v;
+    if (multi) {
+      const i = selected.indexOf(v);
+      i >= 0 ? selected.splice(i, 1) : selected.push(v);
+      onChange(selected);
+    } else onChange(v);
+  };
+}
+
+function countryOptions() {
+  const counts = {};
+  for (const r of state.releases) counts[r.country] = (counts[r.country] || 0) + 1;
+  return Object.keys(counts).sort((a, b) => countryName(a).localeCompare(countryName(b), 'de'))
+    .map((cc) => [cc, cc === 'UK' ? 'UK/EU' : cc, counts[cc]]);
+}
+
+function buildFilterUi() {
+  const d = state.d, s = state.s;
+  const cOpts = countryOptions();
+  const titleFor = (el) => { for (const b of $$('.chip', el)) b.title = countryName(b.dataset.v); };
+  const redrawD = () => { savePrefs(); buildFilterUi(); renderDiscs(); };
+  const redrawS = () => { savePrefs(); buildFilterUi(); renderSongs(); };
+
+  chipGroup($('#d-platform'), PLATFORMS.map((p) => [p, p]), d.platform, redrawD);
+  chipGroup($('#d-region'), REGIONS.map((p) => [p, p]), d.region, redrawD);
+  chipGroup($('#d-country'), cOpts, d.country, redrawD); titleFor($('#d-country'));
+  chipGroup($('#d-coll'), COLL_OPTS, d.coll, (v) => { d.coll = v; redrawD(); }, false);
+  chipGroup($('#d-track'), TRACK_OPTS, d.track, (v) => { d.track = v; redrawD(); }, false);
+  chipGroup($('#s-platform'), PLATFORMS.map((p) => [p, p]), s.platform, redrawS);
+  chipGroup($('#s-region'), REGIONS.map((p) => [p, p]), s.region, redrawS);
+  chipGroup($('#s-country'), cOpts, s.country, redrawS); titleFor($('#s-country'));
+  chipGroup($('#s-coll'), [['', 'Alle'], ['owned', 'In meiner Sammlung'], ['wishlist', 'Auf Wunschliste'], ['missing', 'Nicht in Sammlung']], s.coll, (v) => { s.coll = v; redrawS(); }, false);
+
+  const games = [...new Set(state.releases.map((r) => r.game))].sort((a, b) => a.localeCompare(b, 'de'));
+  $('#d-game').innerHTML = '<option value="">Alle</option>' + games.map((g) => `<option${g === d.game ? ' selected' : ''}>${esc(g)}</option>`).join('');
+  const langs = [...new Set(state.releases.flatMap((r) => r.languages))].sort((a, b) => a.localeCompare(b, 'de'));
+  $('#d-lang').innerHTML = '<option value="">Alle</option>' + langs.map((g) => `<option${g === d.lang ? ' selected' : ''}>${esc(g)}</option>`).join('');
+}
+
+function bindInputs() {
+  const d = state.d, s = state.s;
+  const bind = (id, obj, key, render, ev = 'input', cast = (v) => v) => {
+    const el = $(id);
+    if (el.type === 'checkbox') el.checked = !!obj[key]; else el.value = obj[key] ?? '';
+    el.addEventListener(ev, () => { obj[key] = el.type === 'checkbox' ? el.checked : cast(el.value); savePrefs(); render(); });
+  };
+  bind('#d-q', d, 'q', renderDiscs);
+  bind('#d-song', d, 'song', renderDiscs);
+  bind('#d-game', d, 'game', renderDiscs, 'change');
+  bind('#d-lang', d, 'lang', renderDiscs, 'change');
+  bind('#d-yfrom', d, 'yfrom', renderDiscs);
+  bind('#d-yto', d, 'yto', renderDiscs);
+  bind('#d-sort', d, 'sort', renderDiscs, 'change');
+  bind('#d-group', d, 'group', renderDiscs, 'change');
+  const sr = () => { state.songLimit = PAGE; renderSongs(); };
+  bind('#s-artist', s, 'artist', sr);
+  bind('#s-title', s, 'title', sr);
+  bind('#s-min', s, 'min', sr, 'input', (v) => Math.max(1, parseInt(v, 10) || 1));
+  bind('#s-sort', s, 'sort', sr, 'change');
+
+  $$('[data-reset]').forEach((b) => b.addEventListener('click', () => {
+    const which = b.dataset.reset;
+    if (which === 'discs') Object.assign(state.d, { q: '', platform: [], region: [], country: [], game: '', lang: '', yfrom: '', yto: '', coll: '', track: '', song: '' });
+    else Object.assign(state.s, { artist: '', title: '', platform: [], region: [], country: [], coll: '', min: 1 });
+    savePrefs();
+    for (const id of ['#d-q', '#d-song', '#d-yfrom', '#d-yto', '#s-artist', '#s-title']) $(id).value = '';
+    $('#s-min').value = state.s.min;
+    buildFilterUi(); renderAll();
+  }));
+  $$('[data-toggle-filters]').forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation(); $('#' + b.dataset.toggleFilters).classList.toggle('open');
+  }));
+  document.addEventListener('click', (e) => {
+    for (const f of $$('.filters.open')) if (!f.contains(e.target)) f.classList.remove('open');
+  });
+}
+
+// ---------------------------------------------------------------- discs
+function filterDiscs() {
+  const d = state.d;
+  const q = norm(d.q).trim();
+  const sq = norm(d.song).trim();
+  let songIds = null;
+  if (sq) {
+    songIds = new Set();
+    for (const s of state.songs.values()) if ((s._a + ' ' + s._t).includes(sq) || (s._a + ' - ' + s._t).includes(sq)) songIds.add(s.id);
+  }
+  return state.releases.filter((r) => {
+    if (d.platform.length && !d.platform.includes(r.platform)) return false;
+    if (d.region.length && !d.region.includes(r.region)) return false;
+    if (d.country.length && !d.country.includes(r.country)) return false;
+    if (d.game && r.game !== d.game) return false;
+    if (d.lang && !r.languages.includes(d.lang)) return false;
+    if (d.yfrom && (!r.year || r.year < +d.yfrom)) return false;
+    if (d.yto && (!r.year || r.year > +d.yto)) return false;
+    if (d.track && r.tracklist_status !== d.track) return false;
+    const c = collOf(r.id);
+    if (d.coll === 'owned' && c?.status !== 'owned') return false;
+    if (d.coll === 'wishlist' && c?.status !== 'wishlist') return false;
+    if (d.coll === 'missing' && c?.status === 'owned') return false;
+    if (q && !q.split(/\s+/).every((w) => r._search.includes(w))) return false;
+    if (songIds && !r.songs.some((id) => songIds.has(id))) return false;
+    return true;
+  });
+}
+
+function sortDiscs(list) {
+  const by = state.d.sort;
+  const cmp = {
+    title: (a, b) => a.title.localeCompare(b.title, 'de') || a.platform.localeCompare(b.platform) || a.country.localeCompare(b.country),
+    year: (a, b) => (a.year || 9999) - (b.year || 9999) || a.title.localeCompare(b.title, 'de'),
+    country: (a, b) => countryName(a.country).localeCompare(countryName(b.country), 'de') || a.title.localeCompare(b.title, 'de'),
+    platform: (a, b) => a.platform.localeCompare(b.platform) || a.title.localeCompare(b.title, 'de'),
+    songs: (a, b) => b.songs.length - a.songs.length || a.title.localeCompare(b.title, 'de'),
+  }[by];
+  return list.sort(cmp);
+}
+
+function discRow(r) {
+  const c = collOf(r.id);
+  const sub = r.title !== r.game ? r.game : (r.notes.find((n) => n.startsWith('Lokaler Titel')) || '');
+  return `<div class="row ${c?.status || ''}" data-id="${esc(r.id)}">
+    <div><span class="badge ${r.platform}">${r.platform}</span></div>
+    <div><div class="t">${esc(r.title)}</div><div class="sub">${esc(sub)}${r.custom ? ' <span class="badge custom">eigene</span>' : ''}</div></div>
+    <div class="cc-cell ccol"><span class="badge cc">${esc(r.country)}</span><span>${esc(countryName(r.country))}</span></div>
+    <div class="regcol"><span class="badge reg ${esc(r.region)}">${esc(r.region)}</span></div>
+    <div class="yearcol muted">${r.year || '–'}</div>
+    <div class="serial" title="${esc(r.serials.join(', '))}">${esc(r.serials.filter((s) => !/^SCED/.test(s))[0] || r.serials[0] || '–')}</div>
+    <div class="num ${r.songs.length ? '' : 'zero'}" title="${esc(STATUS_LABEL[r.tracklist_status])}">${r.songs.length || '?'}${r.tracklist_status === 'inferred' ? '*' : ''}</div>
+    <div class="coll-btns">
+      <button class="ico ${c?.status === 'owned' ? 'on-owned' : ''}" data-act="owned" title="Besitze ich">✓</button>
+      <button class="ico ${c?.status === 'wishlist' ? 'on-wish' : ''}" data-act="wishlist" title="Wunschliste">★</button>
+    </div>
+  </div>`;
+}
+
+const LIST_HEAD = `<div class="list-head"><div></div><div>Titel</div><div class="ccol">Land / Ausgabe</div><div class="regcol">Region</div><div class="yearcol">Jahr</div><div class="serial">Seriennummer</div><div class="num">Songs</div><div></div></div>`;
+
+function renderDiscs() {
+  const list = sortDiscs(filterDiscs());
+  const owned = list.filter((r) => collOf(r.id)?.status === 'owned').length;
+  $('#d-count').innerHTML = `<b>${list.length}</b> von ${state.releases.length} Discs · ${owned} im Besitz`;
+  const el = $('#disc-list');
+  if (!list.length) { el.innerHTML = '<div class="empty">Keine Discs gefunden. Filter anpassen?</div>'; return; }
+  if (state.d.group) {
+    const groups = new Map();
+    for (const r of list) { const k = r.game; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+    const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'de'));
+    el.innerHTML = keys.map((k) => {
+      const g = groups.get(k);
+      const plats = [...new Set(g.map((r) => r.platform))].join(', ');
+      return `<div class="group-title">${esc(k)} <span class="muted">${g.length} Ausgaben · ${plats}</span></div>${g.map(discRow).join('')}`;
+    }).join('');
+  } else {
+    el.innerHTML = LIST_HEAD + list.slice(0, state.discLimit).map(discRow).join('') +
+      (list.length > state.discLimit ? `<button class="btn more" id="disc-more">Weitere ${list.length - state.discLimit} anzeigen</button>` : '');
+    $('#disc-more')?.addEventListener('click', () => { state.discLimit += 400; renderDiscs(); });
+  }
+}
+
+async function toggleColl(id, status) {
+  const c = collOf(id);
+  try {
+    if (c?.status === status) {
+      await api('DELETE', 'api/collection/' + encodeURIComponent(id));
+      state.coll.delete(id);
+      toast(status === 'owned' ? 'Aus der Sammlung entfernt' : 'Von der Wunschliste entfernt');
+    } else {
+      const saved = await api('PUT', 'api/collection/' + encodeURIComponent(id), { ...(c || {}), status });
+      state.coll.set(id, saved);
+      toast(status === 'owned' ? 'Zur Sammlung hinzugefügt' : 'Auf die Wunschliste gesetzt');
+    }
+  } catch (e) { toast(e.message, true); }
+  renderAll(true);
+}
+
+// ---------------------------------------------------------------- songs
+function filterSongs() {
+  const s = state.s;
+  const a = norm(s.artist).trim(), t = norm(s.title).trim();
+  const relOk = (r) => (!s.platform.length || s.platform.includes(r.platform)) && (!s.region.length || s.region.includes(r.region)) && (!s.country.length || s.country.includes(r.country));
+  const out = [];
+  for (const song of state.songs.values()) {
+    if (a && !song._a.includes(a)) continue;
+    if (t && !song._t.includes(t)) continue;
+    const discs = (state.songDiscs.get(song.id) || []).filter(relOk);
+    if (!discs.length) continue;
+    if (discs.length < s.min) continue;
+    const owned = discs.some((r) => collOf(r.id)?.status === 'owned');
+    const wish = discs.some((r) => collOf(r.id)?.status === 'wishlist');
+    if (s.coll === 'owned' && !owned) continue;
+    if (s.coll === 'wishlist' && !wish) continue;
+    if (s.coll === 'missing' && owned) continue;
+    out.push({ song, discs, owned });
+  }
+  const cmp = {
+    artist: (x, y) => x.song.artist.localeCompare(y.song.artist, 'de') || x.song.title.localeCompare(y.song.title, 'de'),
+    title: (x, y) => x.song.title.localeCompare(y.song.title, 'de') || x.song.artist.localeCompare(y.song.artist, 'de'),
+    discs: (x, y) => y.discs.length - x.discs.length || x.song.artist.localeCompare(y.song.artist, 'de'),
+  }[s.sort];
+  return out.sort(cmp);
+}
+
+function renderSongs() {
+  const list = filterSongs();
+  const owned = list.filter((x) => x.owned).length;
+  $('#s-count').innerHTML = `<b>${list.length}</b> von ${state.songs.size} Songs · ${owned} in deiner Sammlung`;
+  const el = $('#song-list');
+  if (!list.length) { el.innerHTML = '<div class="empty">Keine Songs gefunden.</div>'; return; }
+  el.innerHTML = list.slice(0, state.songLimit).map(({ song, discs, owned }) => `
+    <div class="srow ${owned ? 'owned' : ''}" data-song="${song.id}">
+      <div class="a">${esc(song.artist)}</div>
+      <div class="t">${esc(song.title)}</div>
+      <div class="discchips">${discs.slice(0, 8).map((r) => `<span class="dchip ${collOf(r.id)?.status === 'owned' ? 'owned' : ''}" title="${esc(r.title)} (${esc(countryName(r.country))})">${r.platform} · ${esc(shortTitle(r))} · ${r.country}</span>`).join('')}${discs.length > 8 ? `<span class="dchip">+${discs.length - 8}</span>` : ''}</div>
+    </div>`).join('') +
+    (list.length > state.songLimit ? `<button class="btn more" id="song-more">Weitere ${Math.min(PAGE, list.length - state.songLimit)} von ${list.length - state.songLimit} anzeigen</button>` : '');
+  $('#song-more')?.addEventListener('click', () => { state.songLimit += PAGE; renderSongs(); });
+}
+const shortTitle = (r) => r.title.replace(/^SingStar:?\s*/i, '') || 'SingStar';
+
+// ---------------------------------------------------------------- drawer: release
+function openDrawer(html) {
+  $('#drawer-body').innerHTML = html;
+  $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false');
+  $('#drawer-backdrop').hidden = false;
+  $('#drawer').scrollTop = 0;
+}
+function closeDrawer() {
+  $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true');
+  $('#drawer-backdrop').hidden = true;
+}
+
+function showRelease(id) {
+  const r = state.releases.find((x) => x.id === id);
+  if (!r) return;
+  const c = collOf(id) || {};
+  const songs = r.songs.map((sid) => state.songs.get(sid)).filter(Boolean).sort((a, b) => a.artist.localeCompare(b.artist, 'de') || a.title.localeCompare(b.title, 'de'));
+  const siblings = state.releases.filter((x) => x.game === r.game && x.id !== r.id);
+  const variantOpts = r.variants.flatMap((v) => v.serials.length ? [v.serials[0]] : []);
+  openDrawer(`
+    <div class="badges">
+      <span class="badge ${r.platform}">${r.platform}</span>
+      <span class="badge reg ${esc(r.region)}">${esc(r.region)}</span>
+      <span class="badge cc">${esc(r.country)}</span>
+      <span class="badge status-${r.tracklist_status}">${STATUS_LABEL[r.tracklist_status]}</span>
+      ${r.custom ? '<span class="badge custom">selbst bearbeitet</span>' : ''}
+    </div>
+    <h2>${esc(r.title)}</h2>
+    <dl class="kv">
+      <dt>Spiel / Reihe</dt><dd>${esc(r.game)}</dd>
+      <dt>Ausgabe</dt><dd>${esc(countryName(r.country))}</dd>
+      <dt>Region</dt><dd>${esc(r.region)}${r.platform === 'PS2' ? (r.region === 'PAL' ? ' – läuft auf PAL-PS2 (EU/AU)' : r.region === 'NTSC-U/C' ? ' – läuft auf US-PS2' : ' – läuft auf asiatischen/japanischen PS2') : ' – regionsfrei'}</dd>
+      <dt>Erscheinungsjahr</dt><dd>${r.year || 'unbekannt'}</dd>
+      <dt>Menüsprachen</dt><dd>${r.languages.length ? esc(r.languages.join(', ')) : 'unbekannt'}</dd>
+      <dt>Seriennummern</dt><dd>${r.serials.length ? esc(r.serials.join(', ')) : 'unbekannt'}</dd>
+    </dl>
+
+    <h3>Meine Sammlung</h3>
+    <div class="collbox" id="collbox">
+      <div class="grid">
+        <div class="full"><div class="seg" id="coll-seg">
+          <button type="button" data-v="" class="${!c.status ? 'on' : ''}">Nicht in Sammlung</button>
+          <button type="button" data-v="owned" class="${c.status === 'owned' ? 'on' : ''}">Besitze ich</button>
+          <button type="button" data-v="wishlist" class="${c.status === 'wishlist' ? 'on' : ''}">Wunschliste</button>
+        </div></div>
+        <label><span>Zustand</span><select id="c-cond">${CONDITIONS.map((x) => `<option${x === (c.condition || '') ? ' selected' : ''} value="${esc(x)}">${esc(x || '–')}</option>`).join('')}</select></label>
+        <label><span>Anzahl</span><input type="number" id="c-qty" min="1" max="99" value="${c.quantity || 1}"></label>
+        <label class="full"><span>Meine Variante (Seriennummer)</span>
+          <input id="c-var" list="c-var-list" value="${esc(c.variant || '')}" placeholder="z. B. ${esc(variantOpts[0] || 'SCES-…')}">
+          <datalist id="c-var-list">${variantOpts.map((v) => `<option value="${esc(v)}">`).join('')}</datalist></label>
+        <label class="full"><span>Notizen</span><textarea id="c-notes" rows="2" placeholder="z. B. mit Mikrofonen, Hülle beschädigt …">${esc(c.notes || '')}</textarea></label>
+        <div class="full"><button class="btn primary small" id="c-save" type="button">Speichern</button></div>
+      </div>
+    </div>
+
+    ${r.variants.length ? `<h3>Disc-Varianten (${r.variants.length})</h3>
+    <table class="t"><thead><tr><th>Seriennummer(n)</th><th>Edition</th><th>Version</th><th>Region (Quelle)</th><th></th></tr></thead><tbody>
+      ${r.variants.map((v) => `<tr><td class="mono">${esc(v.serials.join(', ') || '–')}</td><td>${esc(v.edition)}</td><td>${esc(v.version)}</td><td>${esc(v.region_label)}</td>
+      <td>${v.redump_url ? `<a href="${esc(v.redump_url)}" target="_blank" rel="noopener">redump</a>` : ''}</td></tr>`).join('')}
+    </tbody></table>` : ''}
+
+    <h3>Titelliste (${songs.length || 'unbekannt'})</h3>
+    ${songs.length ? `<input type="search" id="track-filter" placeholder="In der Titelliste suchen …" style="margin-bottom:8px">
+      <ol class="tracks" id="tracks">${songs.map((s) => `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}"><span class="a">${esc(s.artist)}</span> – ${esc(s.title)}</li>`).join('')}</ol>`
+      : '<p class="muted">Für diese Disc ist keine Titelliste bekannt. Du kannst sie über „Bearbeiten“ ergänzen.</p>'}
+
+    ${r.notes.length ? `<h3>Hinweise</h3><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+
+    ${siblings.length ? `<h3>Andere Ausgaben von „${esc(r.game)}“ – Vergleich</h3>
+      <p class="muted" style="margin-top:-4px">Länderausgaben unterscheiden sich oft in einigen Songs. Aufklappen zeigt die Unterschiede zu dieser Disc.</p>
+      <div class="disc-links">${siblings.map((x) => compareBlock(r, x)).join('')}</div>` : ''}
+
+    <h3>Quellen</h3>
+    <ul class="notes">${r.sources.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}</li>`).join('') || '<li>–</li>'}</ul>
+
+    <div class="btn-row" style="margin-top:22px">
+      <button class="btn" id="r-edit" type="button">Bearbeiten</button>
+      <button class="btn" id="r-copy" type="button">Als neue Ausgabe kopieren</button>
+      <button class="btn danger" id="r-del" type="button">Löschen</button>
+    </div>
+  `);
+
+  let status = c.status || '';
+  $('#coll-seg').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    status = b.dataset.v;
+    $$('#coll-seg button').forEach((x) => x.classList.toggle('on', x === b));
+  };
+  $('#c-save').onclick = async () => {
+    try {
+      if (!status) {
+        await api('DELETE', 'api/collection/' + encodeURIComponent(id)); state.coll.delete(id);
+      } else {
+        const saved = await api('PUT', 'api/collection/' + encodeURIComponent(id), {
+          status, condition: $('#c-cond').value, quantity: $('#c-qty').value, variant: $('#c-var').value, notes: $('#c-notes').value,
+        });
+        state.coll.set(id, saved);
+      }
+      toast('Gespeichert'); renderAll(true);
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#track-filter')?.addEventListener('input', (e) => {
+    const q = norm(e.target.value).trim();
+    $$('#tracks li').forEach((li) => { li.hidden = q && !li.dataset.k.includes(q); });
+  });
+  $('#tracks')?.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) showSong(+li.dataset.song); });
+  $$('.disc-link', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showRelease(el.dataset.id)));
+  $$('.cmp li[data-song]', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showSong(+el.dataset.song)));
+  $$('.open-disc', $('#drawer-body')).forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showRelease(el.dataset.open); }));
+  $('#r-edit').onclick = () => editRelease(r);
+  $('#r-copy').onclick = () => editRelease({ ...r, id: null, title: r.title, serials: [], variants: [], custom: 1 }, true);
+  $('#r-del').onclick = async () => {
+    if (!confirm(`„${r.title}“ (${r.platform}, ${countryName(r.country)}) wirklich löschen? Katalog-Discs kommen beim nächsten Neu-Einlesen des Katalogs zurück.`)) return;
+    try { await api('DELETE', 'api/releases/' + encodeURIComponent(r.id)); closeDrawer(); toast('Gelöscht'); await load(); } catch (e) { toast(e.message, true); }
+  };
+}
+
+function compareBlock(r, x) {
+  const head = `<span class="badge ${x.platform}">${x.platform}</span><span class="badge cc">${esc(x.country)}</span><span>${esc(x.title)}</span>`;
+  const link = `<a class="link open-disc" data-open="${esc(x.id)}">öffnen</a>`;
+  if (!r.songs.length || !x.songs.length) {
+    return `<div class="cmp"><div class="cmp-head ${collOf(x.id)?.status === 'owned' ? 'owned' : ''}">${head}<span class="muted" style="margin-left:auto">${x.songs.length ? x.songs.length + ' Songs' : 'Titelliste unbekannt'}</span>${link}</div></div>`;
+  }
+  const a = new Set(r.songs), b = new Set(x.songs);
+  const onlyHere = r.songs.filter((id) => !b.has(id)), onlyThere = x.songs.filter((id) => !a.has(id));
+  const shared = r.songs.length - onlyHere.length;
+  const li = (id) => { const s = state.songs.get(id); return s ? `<li data-song="${id}"><span class="a">${esc(s.artist)}</span> – ${esc(s.title)}</li>` : ''; };
+  const same = !onlyHere.length && !onlyThere.length;
+  return `<details class="cmp"><summary class="cmp-head ${collOf(x.id)?.status === 'owned' ? 'owned' : ''}">${head}
+      <span class="muted" style="margin-left:auto">${same ? 'identische Titelliste' : `${shared} gemeinsam · <span class="plus">+${onlyThere.length}</span> / <span class="minus">−${onlyHere.length}</span>`}</span>${link}</summary>
+    ${same ? '' : `<div class="cmp-body">
+      <div><b>Nur auf dieser Disc (${onlyHere.length})</b><ol class="tracks">${onlyHere.map(li).join('') || '<li class="muted">–</li>'}</ol></div>
+      <div><b>Nur auf ${esc(x.country)}-Ausgabe (${onlyThere.length})</b><ol class="tracks">${onlyThere.map(li).join('') || '<li class="muted">–</li>'}</ol></div>
+    </div>`}</details>`;
+}
+
+// ---------------------------------------------------------------- drawer: song
+function showSong(id) {
+  const s = state.songs.get(id);
+  if (!s) return;
+  const discs = (state.songDiscs.get(id) || []).slice().sort((a, b) => a.platform.localeCompare(b.platform) || a.title.localeCompare(b.title, 'de'));
+  const owned = discs.filter((r) => collOf(r.id)?.status === 'owned');
+  const others = [...state.songs.values()].filter((x) => x.id !== id && x._a === s._a).sort((a, b) => a.title.localeCompare(b.title, 'de'));
+  openDrawer(`
+    <div class="badges">${owned.length ? '<span class="badge status-known">In deiner Sammlung</span>' : '<span class="badge reg">Nicht in deiner Sammlung</span>'}</div>
+    <h2>${esc(s.title)}</h2>
+    <p class="muted" style="font-size:16px;margin:0">${esc(s.artist)}</p>
+    <h3>Enthalten auf ${discs.length} Disc${discs.length === 1 ? '' : 's'}</h3>
+    <div class="disc-links">${discs.map((x) => `
+      <div class="disc-link ${collOf(x.id)?.status === 'owned' ? 'owned' : ''}" data-id="${esc(x.id)}"><span class="badge ${x.platform}">${x.platform}</span><span class="badge cc">${esc(x.country)}</span><span>${esc(x.title)}</span><span class="badge reg ${esc(x.region)}" style="margin-left:auto">${esc(x.region)}</span></div>`).join('')}</div>
+    ${others.length ? `<h3>Weitere Songs von ${esc(s.artist)}</h3><ol class="tracks">${others.map((o) => `<li data-song="${o.id}">${esc(o.title)} <span class="muted">(${(state.songDiscs.get(o.id) || []).length} Discs)</span></li>`).join('')}</ol>` : ''}
+    <div class="btn-row" style="margin-top:22px"><button class="btn" id="s-edit" type="button">Schreibweise korrigieren</button></div>
+  `);
+  $$('.disc-link', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showRelease(el.dataset.id)));
+  $$('ol.tracks li', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showSong(+el.dataset.song)));
+  $('#s-edit').onclick = () => editSong(s);
+}
+
+// ---------------------------------------------------------------- editors
+function modal(html, onSubmit) {
+  const dlg = $('#modal'), form = $('#modal-form');
+  form.innerHTML = html;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (e.submitter?.value === 'cancel') { dlg.close(); return; }
+    try { await onSubmit(new FormData(form)); dlg.close(); } catch (err) { toast(err.message, true); }
+  };
+  dlg.showModal();
+}
+
+function editRelease(r, isCopy = false) {
+  const isNew = !r || !r.id;
+  r = r || { platform: 'PS2', title: 'SingStar ', game: '', country: 'DE', region: 'PAL', year: '', serials: [], languages: [], notes: [], songs: [] };
+  const songsTxt = (r.songs || []).map((sid) => state.songs.get(sid)).filter(Boolean).map((s) => `${s.artist} - ${s.title}`).join('\n');
+  const games = [...new Set(state.releases.map((x) => x.game))].sort((a, b) => a.localeCompare(b, 'de'));
+  const ccs = Object.keys(state.countries).sort((a, b) => countryName(a).localeCompare(countryName(b), 'de'));
+  modal(`
+    <h2>${isNew ? (isCopy ? 'Neue Ausgabe (Kopie)' : 'Neue Disc') : 'Disc bearbeiten'}</h2>
+    <div class="form-grid">
+      <label><span>Plattform</span><select name="platform">${PLATFORMS.map((p) => `<option${p === r.platform ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
+      <label><span>Erscheinungsjahr</span><input name="year" type="number" min="2004" max="2030" value="${esc(r.year || '')}"></label>
+      <label class="full"><span>Titel (wie auf der Disc)</span><input name="title" required value="${esc(r.title)}"></label>
+      <label class="full"><span>Spiel / Reihe (zum Gruppieren von Länderausgaben)</span><input name="game" list="games-dl" value="${esc(r.game || '')}"><datalist id="games-dl">${games.map((g) => `<option value="${esc(g)}">`).join('')}</datalist></label>
+      <label><span>Land / Ausgabe</span><select name="country" id="e-country">${ccs.map((cc) => `<option value="${cc}"${cc === r.country ? ' selected' : ''}>${esc(countryName(cc))} (${cc})</option>`).join('')}</select></label>
+      <label><span>Region</span><select name="region" id="e-region">${REGIONS.map((p) => `<option${p === r.region ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
+      <label class="full"><span>Seriennummern (kommagetrennt)</span><input name="serials" value="${esc((r.serials || []).join(', '))}" placeholder="SCES-12345, SCES-12345/GER"></label>
+      <label class="full"><span>Menüsprachen (kommagetrennt)</span><input name="languages" value="${esc((r.languages || []).join(', '))}" placeholder="Deutsch, Englisch"></label>
+      <label class="full"><span>Titelliste – ein Song pro Zeile: <code>Interpret - Titel</code></span><textarea class="tracks" name="songs" placeholder="Queen - Bohemian Rhapsody">${esc(songsTxt)}</textarea></label>
+      <label class="full"><span>Hinweise (eine pro Zeile)</span><textarea name="notes" rows="3">${esc((r.notes || []).join('\n'))}</textarea></label>
+    </div>
+    <div class="form-actions"><span class="muted" style="align-self:center">${isNew ? '' : 'Bearbeitete Discs werden beim Katalog-Update nicht überschrieben.'}</span>
+      <div class="right"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn primary" value="save">Speichern</button></div></div>
+  `, async (fd) => {
+    const songs = [];
+    const unparsed = [];
+    for (const line of String(fd.get('songs')).split('\n').map((l) => l.trim()).filter(Boolean)) {
+      const m = line.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+      if (m) songs.push({ artist: m[1].trim(), title: m[2].trim() }); else unparsed.push(line);
+    }
+    if (unparsed.length) throw new Error(`Zeile ohne „Interpret - Titel“: ${unparsed[0]}`);
+    // reuse existing song ids when spelling matches
+    const byKey = new Map([...state.songs.values()].map((s) => [s.artist + '\u0000' + s.title, s.id]));
+    const payload = Object.fromEntries(['platform', 'year', 'title', 'game', 'country', 'region', 'serials', 'languages', 'notes'].map((k) => [k, fd.get(k)]));
+    payload.songs = songs.map((s) => (byKey.has(s.artist + '\u0000' + s.title) ? { id: byKey.get(s.artist + '\u0000' + s.title) } : s));
+    const out = isNew ? await api('POST', 'api/releases', payload) : await api('PUT', 'api/releases/' + encodeURIComponent(r.id), payload);
+    toast('Disc gespeichert');
+    await load();
+    showRelease(out.id);
+  });
+  $('#e-country').onchange = (e) => { const reg = state.countries[e.target.value]?.region; if (reg) $('#e-region').value = reg; };
+}
+
+function editSong(s) {
+  modal(`
+    <h2>Song korrigieren</h2>
+    <div class="form-grid">
+      <label class="full"><span>Interpret</span><input name="artist" required value="${esc(s.artist)}"></label>
+      <label class="full"><span>Titel</span><input name="title" required value="${esc(s.title)}"></label>
+    </div>
+    <div class="form-actions"><span></span><div class="right"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn primary" value="save">Speichern</button></div></div>
+  `, async (fd) => {
+    await api('PUT', 'api/songs/' + s.id, { artist: fd.get('artist'), title: fd.get('title') });
+    toast('Song gespeichert'); await load(); showSong(s.id);
+  });
+}
+
+// ---------------------------------------------------------------- collection view
+function renderCollection() {
+  const owned = state.releases.filter((r) => collOf(r.id)?.status === 'owned');
+  const wish = state.releases.filter((r) => collOf(r.id)?.status === 'wishlist');
+  const ownedSongs = new Set(owned.flatMap((r) => r.songs));
+  const copies = owned.reduce((n, r) => n + (collOf(r.id)?.quantity || 1), 0);
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const platRows = PLATFORMS.map((p) => {
+    const all = state.releases.filter((r) => r.platform === p);
+    const o = all.filter((r) => collOf(r.id)?.status === 'owned').length;
+    return `<div class="prow"><span class="badge ${p}" style="justify-self:start">${p}</span><div class="bar"><i style="width:${pct(o, all.length)}%"></i></div><span class="num">${o} / ${all.length}</span></div>`;
+  }).join('');
+  const byCountry = {};
+  for (const r of owned) byCountry[r.country] = (byCountry[r.country] || 0) + 1;
+  const missingGames = new Set(state.releases.map((r) => r.platform + '|' + r.game));
+  for (const r of owned) missingGames.delete(r.platform + '|' + r.game);
+
+  $('#collection-view').innerHTML = `
+    <div class="cards">
+      <div class="card"><h3>Discs im Besitz</h3><div class="stat">${owned.length} <small>Ausgaben · ${copies} Exemplare</small></div></div>
+      <div class="card"><h3>Wunschliste</h3><div class="stat">${wish.length} <small>Discs</small></div></div>
+      <div class="card"><h3>Verschiedene Songs</h3><div class="stat">${ownedSongs.size} <small>von ${state.songs.size}</small></div><div class="bar"><i style="width:${pct(ownedSongs.size, state.songs.size)}%"></i></div></div>
+      <div class="card"><h3>Pro Plattform</h3>${platRows}</div>
+    </div>
+    ${owned.length ? `
+      <div class="toolbar"><h2 style="margin:0;font-size:17px">Meine Discs</h2><div class="spacer"></div>
+        <button class="btn small" id="go-owned-songs">Meine Songs anzeigen</button>
+        <button class="btn small" id="go-owned-discs">In Disc-Liste filtern</button></div>
+      <p class="muted">Nach Land: ${Object.entries(byCountry).sort((a, b) => b[1] - a[1]).map(([cc, n]) => `${esc(countryName(cc))} ${n}`).join(' · ')}</p>
+      <div class="list">${LIST_HEAD}${sortDiscs(owned.slice()).map(discRow).join('')}</div>`
+      : '<div class="empty">Noch keine Discs in der Sammlung. Markiere Discs in der Liste mit ✓ (besitze ich) oder ★ (Wunschliste).</div>'}
+    ${wish.length ? `<h2 style="font-size:17px;margin-top:26px">Wunschliste</h2><div class="list">${LIST_HEAD}${sortDiscs(wish.slice()).map(discRow).join('')}</div>` : ''}
+  `;
+  $('#go-owned-songs')?.addEventListener('click', () => { Object.assign(state.s, { coll: 'owned' }); savePrefs(); buildFilterUi(); switchTab('songs'); });
+  $('#go-owned-discs')?.addEventListener('click', () => { Object.assign(state.d, { coll: 'owned' }); savePrefs(); buildFilterUi(); switchTab('discs'); });
+}
+
+function renderTopStats() {
+  const owned = [...state.coll.values()].filter((c) => c.status === 'owned').length;
+  $('#topstats').innerHTML = `<b>${state.releases.length}</b> Discs · <b>${state.songs.size}</b> Songs · <b>${owned}</b> im Besitz`;
+  const m = state.data.meta;
+  $('#catalog-info').innerHTML = `Katalogstand: <b>${esc(m.catalog_generated || '–')}</b>, eingelesen am ${m.catalog_imported ? new Date(m.catalog_imported).toLocaleString('de-DE') : '–'}.<br>
+    ${state.releases.filter((r) => r.tracklist_status !== 'unknown').length} von ${state.releases.length} Discs mit Titelliste.`;
+}
+
+function renderAll(keepScroll = false) {
+  const y = window.scrollY;
+  renderTopStats();
+  renderDiscs();
+  renderSongs();
+  renderCollection();
+  if (keepScroll) window.scrollTo(0, y);
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  $$('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  $$('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + tab));
+  if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+  window.scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------------- events
+function bindGlobal() {
+  $$('.tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]');
+    const row = e.target.closest('.row');
+    if (act && row) { e.stopPropagation(); toggleColl(row.dataset.id, act.dataset.act); return; }
+    if (row) { showRelease(row.dataset.id); return; }
+    const srow = e.target.closest('.srow');
+    if (srow) showSong(+srow.dataset.song);
+  });
+  $('#drawer-close').onclick = closeDrawer;
+  $('#drawer-backdrop').onclick = closeDrawer;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').open) closeDrawer(); });
+  $('#btn-new-release').onclick = () => editRelease(null);
+  $('#btn-reload').onclick = async () => {
+    if (!confirm('Katalog aus data/catalog.json neu einlesen?')) return;
+    try { const s = await api('POST', 'api/catalog/reload'); toast(`${s.releases} Discs aktualisiert, ${s.skipped} eigene behalten`); await load(); } catch (e) { toast(e.message, true); }
+  };
+  $('#import-file').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const s = await api('POST', 'api/import', data);
+      toast(`Backup eingespielt: ${s.collection} Sammlungseinträge, ${s.releases} eigene Discs`);
+      await load();
+    } catch (err) { toast('Import fehlgeschlagen: ' + err.message, true); }
+    e.target.value = '';
+  };
+}
+
+bindGlobal();
+bindInputs();
+const initial = location.hash.slice(1);
+if (['discs', 'songs', 'collection', 'admin'].includes(initial)) switchTab(initial);
+load().catch((e) => { document.body.insertAdjacentHTML('beforeend', `<div class="empty">Fehler beim Laden: ${esc(e.message)}</div>`); });

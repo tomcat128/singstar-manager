@@ -1,0 +1,81 @@
+# SingStar Manager
+
+Katalog und Sammlungsverwaltung für alle SingStar-Discs und -Songs auf **PS2, PS3 und PS4**, im Browser.
+
+- **260 Disc-Ausgaben** mit Seriennummern, Disc-Varianten, Menüsprachen und Region (PAL / NTSC-U/C / NTSC-J/Asia)
+- **Länderausgaben getrennt:** UK, DE, FR, ES, IT, NL, PL, Skandinavien, AU, US … jeweils mit eigener Titelliste. Lokale Titel wie *The Dome* (deutsche Ausgabe von *SingStar Pop*) sind dem Grundspiel zugeordnet.
+- **Ausgaben-Vergleich:** zeigt, welche Songs nur auf der UK-, DE- oder einer anderen Fassung sind
+- **~2900 Songs** mit der Angabe, auf welchen Discs sie enthalten sind
+- **Filter:** Plattform, Region, Land, Spiel/Reihe, Menüsprache, Jahr, Sammlungsstatus, Titellisten-Status, enthaltener Song
+- **Sammlung:** besitze ich / Wunschliste, Zustand, Anzahl, Variante, Notizen, Statistik
+- **Pflege:** Discs anlegen und bearbeiten (Titelliste als `Interpret - Titel` je Zeile), Schreibweisen korrigieren, Backup-Export/-Import als JSON
+
+## Installation mit Docker (empfohlen)
+
+```bash
+git clone git@github.com:tomcat128/singstar-manager.git
+cd singstar-manager
+docker compose up -d --build
+```
+
+Danach läuft die App unter <http://localhost:8080>. Die Datenbank liegt im Docker-Volume `singstar-data`.
+
+Optional in einer `.env`-Datei neben `docker-compose.yml`:
+
+```env
+PORT=8080              # Port auf dem Host
+AUTH_USER=admin        # Passwortschutz (HTTP Basic Auth), leer = aus
+AUTH_PASSWORD=geheim
+```
+
+Ohne Compose:
+
+```bash
+docker build -t singstar-manager .
+docker run -d -p 8080:3000 -v singstar-data:/data --name singstar-manager singstar-manager
+```
+
+## Installation ohne Docker
+
+Voraussetzung: **Node.js ≥ 22.13** (nutzt das eingebaute `node:sqlite`, keine npm-Pakete nötig).
+
+```bash
+npm start            # http://localhost:3000
+```
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `PORT` | `3000` | HTTP-Port |
+| `HOST` | `0.0.0.0` | Bind-Adresse |
+| `DATA_DIR` | `./data` | Ordner für die SQLite-Datenbank |
+| `AUTH_USER` / `AUTH_PASSWORD` | leer | Basic-Auth-Zugangsdaten |
+| `AUTO_UPDATE_CATALOG` | `1` | Neuere `catalog.json` beim Start automatisch einlesen |
+
+## Daten
+
+Der Katalog liegt versioniert in `data/catalog.json` und wird mit `scripts/build_catalog.py` aus öffentlichen Quellen erzeugt:
+
+- **Titellisten:** Wikipedia (en, de, es, it, fr, fi, pl, no), Lizenz CC BY-SA 4.0
+- **Disc-Daten** (Seriennummern, Editionen, Sprachen, Regionen): [redump.org](http://redump.org)
+
+```bash
+python3 scripts/build_catalog.py            # nutzt den Cache in scripts/.cache
+python3 scripts/build_catalog.py --refresh  # Quellen neu herunterladen
+```
+
+Titellisten-Status je Disc:
+
+- **bekannt:** aus einer Quelle übernommen
+- **abgeleitet:** z. B. Künstler-Discs (ABBA, Queen, Take That), die in allen Ländern gleich sind; in der Detailansicht begründet
+- **unbekannt:** Disc ist belegt, die Titelliste fehlt in den Quellen und kann in der App ergänzt werden
+
+Beim Katalog-Update bleiben selbst bearbeitete Discs und die Sammlung erhalten. Sammlung und Eigenanlagen hängen an stabilen IDs wie `ps2-singstar-the-dome-de`.
+
+## Projektstruktur
+
+```
+server/   Node-HTTP-Server + SQLite (keine Abhängigkeiten)
+public/   Frontend (Vanilla JS, kein Build-Schritt)
+data/     catalog.json (Katalog); die Datenbank entsteht hier bzw. in DATA_DIR
+scripts/  Katalog-Build aus Wikipedia + redump.org
+```

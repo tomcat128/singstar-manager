@@ -1,0 +1,8 @@
+# local database (catalog.json is versioned, the user database is not)
+data/*.db
+data/*.db-*
+# downloaded source pages for the catalog build
+scripts/.cache/
+__pycache__/
+node_modules/
+.env

@@ -1,0 +1,17 @@
+services:
+  singstar-manager:
+    build: .
+    image: singstar-manager:latest
+    container_name: singstar-manager
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:3000"
+    environment:
+      # Optional: Passwortschutz (HTTP Basic Auth). Leer lassen = kein Schutz.
+      AUTH_USER: ${AUTH_USER:-}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-}
+    volumes:
+      - singstar-data:/data
+
+volumes:
+  singstar-data:

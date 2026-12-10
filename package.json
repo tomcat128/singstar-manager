@@ -1,0 +1,12 @@
+{
+  "name": "singstar-manager",
+  "version": "0.1.0",
+  "description": "Katalog und Sammlungsverwaltung für alle SingStar-Discs und -Songs (PS2/PS3/PS4) im Browser",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "build:catalog": "python3 scripts/build_catalog.py"
+  }
+}

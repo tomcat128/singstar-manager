@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SingStar Manager</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+      <span>SingStar&nbsp;Manager</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="discs" class="active">Discs</button>
+      <button role="tab" data-tab="songs">Songs</button>
+      <button role="tab" data-tab="collection">Sammlung</button>
+      <button role="tab" data-tab="admin">Verwaltung</button>
+    </nav>
+    <div class="topstats" id="topstats"></div>
+  </header>
+
+  <main>
+    <!-- DISCS -->
+    <section id="tab-discs" class="tab active">
+      <aside class="filters" id="disc-filters">
+        <div class="filter-head">
+          <h2>Filter</h2>
+          <button class="link" data-reset="discs">Zurücksetzen</button>
+        </div>
+        <label class="field"><span>Suche</span><input type="search" id="d-q" placeholder="Titel, Spiel, Seriennummer …"></label>
+        <div class="field"><span>Plattform</span><div class="chips" id="d-platform"></div></div>
+        <div class="field"><span>Region</span><div class="chips" id="d-region"></div></div>
+        <div class="field"><span>Land / Ausgabe</span><div class="chips small" id="d-country"></div></div>
+        <label class="field"><span>Spiel / Reihe</span><select id="d-game"><option value="">Alle</option></select></label>
+        <label class="field"><span>Menüsprache</span><select id="d-lang"><option value="">Alle</option></select></label>
+        <div class="field row2">
+          <label><span>Jahr von</span><input type="number" id="d-yfrom" min="2004" max="2017"></label>
+          <label><span>bis</span><input type="number" id="d-yto" min="2004" max="2017"></label>
+        </div>
+        <div class="field"><span>Sammlung</span><div class="chips" id="d-coll"></div></div>
+        <div class="field"><span>Titelliste</span><div class="chips" id="d-track"></div></div>
+        <label class="field"><span>Enthält Song</span><input type="search" id="d-song" placeholder="Interpret oder Titel"></label>
+      </aside>
+      <div class="content">
+        <div class="toolbar">
+          <button class="btn ghost only-mobile" data-toggle-filters="disc-filters">Filter</button>
+          <div class="count" id="d-count"></div>
+          <div class="spacer"></div>
+          <label class="inline">Sortierung
+            <select id="d-sort">
+              <option value="title">Titel</option>
+              <option value="year">Jahr</option>
+              <option value="country">Land</option>
+              <option value="platform">Plattform</option>
+              <option value="songs">Anzahl Songs</option>
+            </select>
+          </label>
+          <label class="inline"><input type="checkbox" id="d-group"> nach Spiel gruppieren</label>
+        </div>
+        <div id="disc-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- SONGS -->
+    <section id="tab-songs" class="tab">
+      <aside class="filters" id="song-filters">
+        <div class="filter-head">
+          <h2>Filter</h2>
+          <button class="link" data-reset="songs">Zurücksetzen</button>
+        </div>
+        <label class="field"><span>Interpret</span><input type="search" id="s-artist" placeholder="z. B. Queen"></label>
+        <label class="field"><span>Titel</span><input type="search" id="s-title" placeholder="z. B. Bohemian"></label>
+        <div class="field"><span>Plattform</span><div class="chips" id="s-platform"></div></div>
+        <div class="field"><span>Region</span><div class="chips" id="s-region"></div></div>
+        <div class="field"><span>Land / Ausgabe</span><div class="chips small" id="s-country"></div></div>
+        <div class="field"><span>Sammlung</span><div class="chips" id="s-coll"></div></div>
+        <label class="field"><span>Mindestens auf … Discs</span><input type="number" id="s-min" min="1" value="1"></label>
+      </aside>
+      <div class="content">
+        <div class="toolbar">
+          <button class="btn ghost only-mobile" data-toggle-filters="song-filters">Filter</button>
+          <div class="count" id="s-count"></div>
+          <div class="spacer"></div>
+          <label class="inline">Sortierung
+            <select id="s-sort">
+              <option value="artist">Interpret</option>
+              <option value="title">Titel</option>
+              <option value="discs">Anzahl Discs</option>
+            </select>
+          </label>
+        </div>
+        <div id="song-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- COLLECTION -->
+    <section id="tab-collection" class="tab">
+      <div class="content wide" id="collection-view"></div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="tab-admin" class="tab">
+      <div class="content wide" id="admin-view">
+        <div class="cards">
+          <div class="card">
+            <h3>Disc erfassen</h3>
+            <p>Fehlt eine Disc oder eine Länderausgabe? Lege sie mit Titelliste an.</p>
+            <button class="btn primary" id="btn-new-release">Neue Disc anlegen</button>
+          </div>
+          <div class="card">
+            <h3>Backup</h3>
+            <p>Exportiert deine Sammlung und alle selbst angelegten oder bearbeiteten Discs als JSON-Datei.</p>
+            <div class="btn-row">
+              <a class="btn" href="api/export" download>Backup herunterladen</a>
+              <label class="btn">Backup einspielen<input type="file" id="import-file" accept="application/json" hidden></label>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Katalog</h3>
+            <p id="catalog-info"></p>
+            <p class="muted">Das erneute Einlesen aktualisiert alle Discs aus <code>data/catalog.json</code>. Selbst bearbeitete Discs und deine Sammlung bleiben erhalten.</p>
+            <button class="btn" id="btn-reload">Katalog neu einlesen</button>
+          </div>
+          <div class="card">
+            <h3>Quellen</h3>
+            <p>Titellisten: Wikipedia (en, de, es, it, fr, fi, pl, no), Lizenz CC BY-SA 4.0. Disc-Daten (Seriennummern, Editionen, Sprachen): redump.org.</p>
+            <p class="muted">Die Titellisten sind so vollständig, wie die Quellen es hergeben. Discs ohne bekannte Titelliste sind markiert und lassen sich hier ergänzen.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Drawer for details -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <button class="drawer-close" id="drawer-close" aria-label="Schließen">×</button>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <!-- Modal dialog (editor) -->
+  <dialog id="modal"><form method="dialog" id="modal-form"></form></dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
