@@ -503,7 +503,8 @@ function updateSel() {
         <span class="selt">${esc(r.title)}</span>${isOwned(r.id) ? '<span class="own-dot" title="In meiner Sammlung">✓</span>' : ''}<button class="x" data-sel="drop" data-id="${esc(r.id)}" title="Entfernen">×</button>
       </span>`).join('')}
     ${discs.length < 2 ? '<span class="muted selhint">Strg/⌘ + Klick auf eine weitere Disc</span>' : '<button class="btn primary small" data-sel="compare">Songs vergleichen</button>'}
-    <button class="btn ghost small" data-sel="clear">Auswahl aufheben</button>`;
+    <button class="btn ghost small" data-sel="clear">Auswahl aufheben</button>
+    <button class="selclose" type="button" data-sel="clear" title="Schließen" aria-label="Vergleichsauswahl schließen">×</button>`;
   bar.hidden = false;
 }
 
