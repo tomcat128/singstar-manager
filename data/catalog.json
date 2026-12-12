@@ -7879,8 +7879,43 @@
    "languages": [
     "Englisch"
    ],
-   "songs": [],
-   "tracklist_sources": [],
+   "songs": [
+    192,
+    239,
+    253,
+    299,
+    319,
+    330,
+    851,
+    926,
+    991,
+    1012,
+    1095,
+    1164,
+    1195,
+    1251,
+    1384,
+    1446,
+    1673,
+    1690,
+    1736,
+    1917,
+    2029,
+    2287,
+    2289,
+    2307,
+    2426,
+    2482,
+    2614,
+    2626,
+    2643,
+    2797
+   ],
+   "tracklist_sources": [
+    {
+     "name": "Eigene Disc: SingStar Popworld (PS2, UK), Songdateien ausgelesen"
+    }
+   ],
    "notes": [],
    "disc_sources": [
     {
@@ -7891,7 +7926,7 @@
    "serials": [
     "SCES-53323"
    ],
-   "tracklist_status": "unknown",
+   "tracklist_status": "known",
    "country_name": "UK / Europa (englisch)"
   },
   {
