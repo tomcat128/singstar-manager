@@ -19,5 +19,5 @@ Liste der Songs, deren Video nach der Konvertierung nachträglich hochskaliert u
 | 13.12.2026 | SingStar Summer Party (NL), PS2 | 2 Unlimited – No Limit | 640×336, 25 fps | 1280×672, 60 fps | in Arbeit |
 | 13.12.2026 | SingStar 90s (DE), PS2 | Aqua – Barbie Girl | 640×336, 25 fps | 1280×672, 60 fps | in Arbeit (nur auf Transcend) |
 | 13.12.2026 | SingStar Deutsch Rock-Pop (DE), PS2 | Buddy – Ab In Den Süden 2004 | 640×336, 25 fps | 1280×672, 60 fps | in Warteschlange (nur auf Transcend) |
-| 13.12.2026 | SingStar (DE), PS3 | Junior Senior – Move Your Feet | 720×404, 25 fps | 1280×720, 60 fps | in Warteschlange (nur auf Transcend) |
-| 13.12.2026 | SingStar (US), PS3 | Beck – Loser | 720×404, 25 fps | 1280×720, 60 fps | in Warteschlange |
+| 13.12.2026 | SingStar (DE), PS3 | Junior Senior – Move Your Feet | 720×404, 25 fps | 1280×720, 60 fps | geplant, noch nicht gestartet (nur auf Transcend) |
+| 13.12.2026 | SingStar (US), PS3 | Beck – Loser | 720×404, 25 fps | 1280×720, 60 fps | geplant, noch nicht gestartet |
