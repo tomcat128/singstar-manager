@@ -1,5 +1,5 @@
 {
- "_info": "Titellisten aus weiteren Quellen (nicht Wikipedia). Werden nach dem Abgleich mit redump.org per Release-ID eingetragen, aber nur, wenn die Disc noch keine Titelliste hat. Schreibweisen bekannter Songs sind an den Katalog angeglichen, offensichtliche Tippfehler der Quelle korrigiert.",
+ "_info": "Titellisten aus weiteren Quellen (nicht Wikipedia). Werden nach dem Abgleich mit redump.org per Release-ID eingetragen, aber nur, wenn die Disc noch keine Titelliste hat. Schreibweisen bekannter Songs sind an den Katalog angeglichen, offensichtliche Tippfehler der Quelle korrigiert. Mit \"replace\": true ersetzt die Liste eine vorhandene (z. B. wenn Wikipedia unvollständig ist).",
  "tracklists": [
   {
    "release": "ps2-singstar-mallorca-party-de",
@@ -1336,6 +1336,136 @@
     [
      "Tom Jones",
      "It's Not Unusual"
+    ]
+   ]
+  },
+  {
+   "release": "ps2-singstar-summer-party-nl",
+   "replace": true,
+   "source": {
+    "name": "Eigene Disc: SingStar Summer Party (PS2, NL), Songdateien ausgelesen"
+   },
+   "note": "Titelliste von der eigenen Disc: 30 Songs (Wikipedia führt nur 29, es fehlte Gerard Joling – Maak Me Gek).",
+   "songs": [
+    [
+     "2 Unlimited",
+     "No Limit"
+    ],
+    [
+     "Adele",
+     "Chasing Pavements"
+    ],
+    [
+     "Amy Winehouse",
+     "Tears Dry On Their Own"
+    ],
+    [
+     "Blondie",
+     "The Tide Is High"
+    ],
+    [
+     "Chesney Hawkes",
+     "The One And Only"
+    ],
+    [
+     "David Bowie",
+     "Let's Dance"
+    ],
+    [
+     "Di-Rect",
+     "Cool Without You"
+    ],
+    [
+     "Diana Ross",
+     "I'm Coming Out"
+    ],
+    [
+     "Dolly Dots",
+     "Radio"
+    ],
+    [
+     "Elton John",
+     "I'm Still Standing"
+    ],
+    [
+     "Frans Bauer",
+     "Heb Je Even Voor Mij?"
+    ],
+    [
+     "George Baker Selection",
+     "Little Green Bag"
+    ],
+    [
+     "Gerard Joling",
+     "Maak Me Gek"
+    ],
+    [
+     "Girls Aloud",
+     "Call The Shots"
+    ],
+    [
+     "Golden Earring",
+     "When The Lady Smiles"
+    ],
+    [
+     "Gordon",
+     "Ik Bel Je Zomaar Even Op"
+    ],
+    [
+     "Guus Meeuwis & Vagant",
+     "Het is een nacht (live)"
+    ],
+    [
+     "Jannes",
+     "Ga Maar Weg"
+    ],
+    [
+     "Kaiser Chiefs",
+     "I Predict A Riot"
+    ],
+    [
+     "Lou Bega",
+     "Mambo No. 5"
+    ],
+    [
+     "Mel & Kim",
+     "Respectable"
+    ],
+    [
+     "Mika",
+     "Big Girl (You Are Beautiful)"
+    ],
+    [
+     "Peter André",
+     "Mysterious Girl"
+    ],
+    [
+     "Rihanna",
+     "Umbrella"
+    ],
+    [
+     "Sugababes",
+     "Red Dress"
+    ],
+    [
+     "Texas",
+     "Summer Son"
+    ],
+    [
+     "Toto",
+     "Hold The Line"
+    ],
+    [
+     "Wham!",
+     "Club Tropicana"
+    ],
+    [
+     "Wolter Kroes",
+     "Ik Heb De Hele Nacht Liggen Dromen"
+    ],
+    [
+     "Yazz",
+     "The Only Way Is Up"
     ]
    ]
   }

@@ -667,9 +667,11 @@ def load_manual_lists():
         if not r:
             print(f"  WARNUNG: Release {t['release']} nicht gefunden")
             continue
-        if r["songs"]:
+        if r["songs"] and not t.get("replace"):
             print(f"  {t['release']}: hat schon eine Titelliste, übersprungen")
             continue
+        if t.get("replace"):  # own disc beats an incomplete list from Wikipedia
+            r["songs"], r["tracklist_sources"] = [], []
         if "same_as" in t:
             ref = releases[t["same_as"]]
             r["songs"] = list(ref["songs"])
