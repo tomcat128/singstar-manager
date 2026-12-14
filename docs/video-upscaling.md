@@ -8,16 +8,16 @@ Liste der Songs, deren Video nach der Konvertierung nachträglich hochskaliert u
 - **Bildrate:** RIFE v4.6 (`rife-ncnn-vulkan`, Release 20221029) auf der Radeon 780M per Vulkan. 25 fps → 60 fps.
 - **Seitenverhältnis:** bleibt wie im Original. PS2: 640×336 → 1280×672 (keine Balken, nichts beschnitten). PS3: 720×404 → 1280×720 (beides ≈16:9, Abweichung 0,2 %).
 - **Kodierung:** H.264, CRF 18, `-preset slow`, BT.709, ohne Tonspur (auch bei PS3-Videos, die im Original eine ungenutzte Tonspur haben). Der Ton bleibt wie bei allen Songs in der eigenen `.m4a` (`#MP3:`), die Notendatei bleibt unverändert.
-- **Sicherung:** Das Original-Video liegt im selben Song-Ordner als `<Name>.mp4.backup`. Zum Zurückholen die Endung `.backup` entfernen.
-- **Orte:** `~/UltraStar/PS2/…` und `Transcend/SINGSTAR_ULTRASTAR/{PS2,PS3}/…` (je nachdem, wo der Song liegt)
+- **Ablage (seit 14.12.2026):** Die Original-Songs bleiben unverändert. Die hochskalierte Fassung liegt als kompletter Song-Ordner (Noten, Ton, Cover, neues Video) in einem parallelen Verzeichnis `upscaling/`, gegliedert wie die Originale: `upscaling/PS2/<Disc>/<Song>/` bzw. `upscaling/PS3/…`.
+- **Orte:** `~/UltraStar/upscaling/…` und `Transcend/SINGSTAR_ULTRASTAR/upscaling/…` (je nachdem, wo der Song liegt). Vorher lag das Original als `<Name>.mp4.backup` neben dem ersetzten Video; das ist zurückgebaut.
 - **Werkzeug:** `~/tools/video-upscale/upscale_song_gpu.sh QUELLE.mp4 ZIEL.mp4 [BREITE HÖHE]` (Grafik) bzw. `upscale_song.sh` (CPU) (Zwischenbilder in `~/video-upscale-work`, werden danach gelöscht)
 
 ## Liste
 
 | Datum | Disc | Song | Vorher | Nachher | Stand |
 |---|---|---|---|---|---|
-| 13.12.2026 | SingStar Summer Party (NL), PS2 | 2 Unlimited – No Limit | 640×336, 25 fps | 1280×672, 60 fps | ersetzt, Sync geprüft (Festplatte + Transcend) |
-| 13.12.2026 | SingStar 90s (DE), PS2 | Aqua – Barbie Girl | 640×336, 25 fps | 1280×672, 60 fps | ersetzt, Sync geprüft (nur auf Transcend) |
-| 13.12.2026 | SingStar Deutsch Rock-Pop (DE), PS2 | Buddy – Ab In Den Süden 2004 | 640×336, 25 fps | 1280×672, 60 fps | ersetzt, Sync geprüft (nur auf Transcend) |
+| 13.12.2026 | SingStar Summer Party (NL), PS2 | 2 Unlimited – No Limit | 640×336, 25 fps | 1280×672, 60 fps | in `upscaling/`, Sync geprüft (Festplatte + Transcend) |
+| 13.12.2026 | SingStar 90s (DE), PS2 | Aqua – Barbie Girl | 640×336, 25 fps | 1280×672, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
+| 13.12.2026 | SingStar Deutsch Rock-Pop (DE), PS2 | Buddy – Ab In Den Süden 2004 | 640×336, 25 fps | 1280×672, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
 | 13.12.2026 | SingStar (DE), PS3 | Junior Senior – Move Your Feet | 720×404, 25 fps | 1280×720, 60 fps | geplant, noch nicht gestartet (nur auf Transcend) |
 | 13.12.2026 | SingStar (US), PS3 | Beck – Loser | 720×404, 25 fps | 1280×720, 60 fps | geplant, noch nicht gestartet |
