@@ -1468,6 +1468,135 @@
      "The Only Way Is Up"
     ]
    ]
+  },
+  {
+   "release": "ps3-singstar-ultimate-party-de",
+   "replace": true,
+   "source": {
+    "name": "Eigene Disc: SingStar Ultimate Party (PS3, DE, BCES-02042), Songdateien ausgelesen"
+   },
+   "songs": [
+    [
+     "Avicii feat. Dan Tyminski",
+     "Hey Brother"
+    ],
+    [
+     "Carly Rae Jepsen",
+     "Call Me Maybe"
+    ],
+    [
+     "Clean Bandit feat. Jess Glynne",
+     "Rather Be"
+    ],
+    [
+     "Coldplay",
+     "Magic"
+    ],
+    [
+     "Culcha Candela",
+     "Von Allein"
+    ],
+    [
+     "Deichkind",
+     "Bück Dich Hoch"
+    ],
+    [
+     "Demi Lovato",
+     "Let It Go"
+    ],
+    [
+     "Die Toten Hosen",
+     "Tage Wie Diese"
+    ],
+    [
+     "Ellie Goulding",
+     "Burn"
+    ],
+    [
+     "Fettes Brot",
+     "Für Immer Immer"
+    ],
+    [
+     "Frida Gold",
+     "Wovon Sollen Wir Träumen"
+    ],
+    [
+     "Icona Pop feat. Charli XCX",
+     "I Love It"
+    ],
+    [
+     "Jan Delay",
+     "Klar"
+    ],
+    [
+     "Kylie Minogue",
+     "Can't Get You Out Of My Head"
+    ],
+    [
+     "Lorde",
+     "Royals"
+    ],
+    [
+     "MIA.",
+     "Tanz Der Moleküle"
+    ],
+    [
+     "Olly Murs",
+     "Dear Darlin"
+    ],
+    [
+     "One Direction",
+     "Best Song Ever"
+    ],
+    [
+     "OneRepublic",
+     "Counting Stars"
+    ],
+    [
+     "P!nk feat. Nate Ruess",
+     "Just Give Me a Reason"
+    ],
+    [
+     "Pharrell Williams",
+     "Happy"
+    ],
+    [
+     "Prince Kay One feat. Emory",
+     "Ich Hass Es Dich Zu Lieben"
+    ],
+    [
+     "Revolverheld feat. Marta Jandová",
+     "Halt Dich An Mir Fest"
+    ],
+    [
+     "Swedish House Mafia feat. John Martin",
+     "Don't You Worry Child"
+    ],
+    [
+     "Söhne Mannheims",
+     "Und Wenn Ein Lied"
+    ],
+    [
+     "Tim Bendzko",
+     "Nur Noch Kurz Die Welt Retten"
+    ],
+    [
+     "Tim Bendzko feat. Cassandra Steen",
+     "Unter die Haut"
+    ],
+    [
+     "Unheilig",
+     "Geboren Um Zu Leben"
+    ],
+    [
+     "XAVAS",
+     "Schau Nicht Mehr Zurück"
+    ],
+    [
+     "Xavier Naidoo",
+     "Der Letzte Blick"
+    ]
+   ]
   }
  ]
 }
