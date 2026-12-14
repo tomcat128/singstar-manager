@@ -51,7 +51,59 @@ export function openDb(file) {
       created_at TEXT
     );
   `);
+  migrateSongKeys(db);
+  mergeDuplicateSongs(db);
   return db;
+}
+
+/**
+ * Matching key for a song: spellings that differ only in case, apostrophes/quotes or whitespace
+ * count as the same song (e.g. "Kein Bock Zu Geh’n" and "Kein Bock zu geh'n").
+ */
+export function songKey(artist, title) {
+  const n = (v) => String(v ?? '').normalize('NFC').toLowerCase()
+    .replace(/[’‘‚`´ʼ′]/g, "'").replace(/[“”„″]/g, '"').replace(/\s+/g, ' ').trim();
+  return `${n(artist)}\u0000${n(title)}`;
+}
+
+function migrateSongKeys(db) {
+  if (!db.prepare('PRAGMA table_info(songs)').all().some((c) => c.name === 'song_key')) {
+    db.exec('ALTER TABLE songs ADD COLUMN song_key TEXT');
+  }
+  const set = db.prepare('UPDATE songs SET song_key = ? WHERE id = ?');
+  tx(db, () => {
+    for (const r of db.prepare('SELECT id, artist, title, song_key FROM songs').all()) {
+      const key = songKey(r.artist, r.title);
+      if (r.song_key !== key) set.run(key, r.id);
+    }
+  });
+  db.exec('CREATE INDEX IF NOT EXISTS songs_key ON songs(song_key)');
+}
+
+/**
+ * Merge songs with the same songKey into one: the catalog entry (custom = 0) is kept, otherwise
+ * the oldest. Track list links and favorites move to the kept song. Returns the number removed.
+ */
+export function mergeDuplicateSongs(db) {
+  const dups = db.prepare(`SELECT song_key FROM songs GROUP BY song_key HAVING COUNT(*) > 1`).all();
+  if (!dups.length) return 0;
+  const rows = db.prepare('SELECT id FROM songs WHERE song_key = ? ORDER BY custom, id');
+  const moveLinks = db.prepare('INSERT OR IGNORE INTO release_songs(release_id, song_id) SELECT release_id, ? FROM release_songs WHERE song_id = ?');
+  const moveFav = db.prepare('INSERT OR IGNORE INTO favorites(song_id, created_at) SELECT ?, created_at FROM favorites WHERE song_id = ?');
+  const del = db.prepare('DELETE FROM songs WHERE id = ?');
+  let removed = 0;
+  tx(db, () => {
+    for (const { song_key: key } of dups) {
+      const [keep, ...rest] = rows.all(key).map((r) => r.id);
+      for (const id of rest) {
+        moveLinks.run(keep, id);
+        moveFav.run(keep, id);
+        del.run(id); // links and favorites of the duplicate go with it (ON DELETE CASCADE)
+        removed++;
+      }
+    }
+  });
+  return removed;
 }
 
 export function getMeta(db, key) {
@@ -68,9 +120,10 @@ function tx(db, fn) {
 
 function upsertSong(db, artist, title, custom = 0) {
   artist = String(artist).trim(); title = String(title).trim();
-  const row = db.prepare('SELECT id FROM songs WHERE artist = ? AND title = ?').get(artist, title);
+  const key = songKey(artist, title);
+  const row = db.prepare('SELECT id FROM songs WHERE song_key = ? ORDER BY custom, id').get(key);
   if (row) return row.id;
-  return Number(db.prepare('INSERT INTO songs(artist, title, custom) VALUES(?, ?, ?)').run(artist, title, custom).lastInsertRowid);
+  return Number(db.prepare('INSERT INTO songs(artist, title, custom, song_key) VALUES(?, ?, ?, ?)').run(artist, title, custom, key).lastInsertRowid);
 }
 
 /** Import (or update from) data/catalog.json. Releases edited by the user (custom = 1) are left alone. */
@@ -221,9 +274,10 @@ export function deleteRelease(db, id) {
 
 export function updateSong(db, id, data) {
   if (!data.artist || !data.title) throw httpError(400, 'Interpret und Titel erforderlich');
-  const clash = db.prepare('SELECT id FROM songs WHERE artist = ? AND title = ? AND id != ?').get(data.artist.trim(), data.title.trim(), id);
+  const artist = data.artist.trim(), title = data.title.trim(), key = songKey(artist, title);
+  const clash = db.prepare('SELECT id FROM songs WHERE song_key = ? AND id != ?').get(key, id);
   if (clash) throw httpError(409, 'Diesen Song gibt es bereits');
-  db.prepare('UPDATE songs SET artist = ?, title = ?, custom = 1 WHERE id = ?').run(data.artist.trim(), data.title.trim(), id);
+  db.prepare('UPDATE songs SET artist = ?, title = ?, custom = 1, song_key = ? WHERE id = ?').run(artist, title, key, id);
 }
 
 /** Backup: collection + user-created/edited releases */
@@ -250,9 +304,9 @@ export function importUserData(db, data) {
   for (const c of data.collection || []) {
     try { setCollection(db, c.release_id, c); col++; } catch { /* release missing */ }
   }
-  const findSong = db.prepare('SELECT id FROM songs WHERE artist = ? AND title = ?');
+  const findSong = db.prepare('SELECT id FROM songs WHERE song_key = ? ORDER BY custom, id');
   for (const f of data.favorites || []) {
-    const row = f?.artist && f?.title ? findSong.get(String(f.artist), String(f.title)) : null;
+    const row = f?.artist && f?.title ? findSong.get(songKey(f.artist, f.title)) : null;
     if (row) { setFavorite(db, row.id, true); fav++; }
   }
   return { releases: rel, collection: col, favorites: fav };
