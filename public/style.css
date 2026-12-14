@@ -385,6 +385,10 @@ ol.tracks li.have { color: var(--muted); }
 .btn.on-fav { border-color: #ff5c96; color: #ff8fb7; }
 .favcol { display: flex; justify-content: flex-end; }
 ol.tracks li.fav::after { content: ' ♥'; color: #ff5c96; font-size: 12px; }
+/* disc track list: clickable heart in front of each song instead of the mark after it */
+#tracks li.fav::after { content: none; }
+#tracks li { cursor: pointer; }
+#tracks .ico.fav { display: inline-grid; width: 26px; height: 22px; font-size: 14px; margin-right: 8px; vertical-align: middle; }
 .song-fav { margin: 4px 0 8px; }
 .tabs button { white-space: nowrap; }
 .tab-n { display: inline-block; min-width: 18px; font-size: 11px; color: #ff8fb7; }

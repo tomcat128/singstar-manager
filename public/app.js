@@ -351,7 +351,7 @@ function renderFavorites() {
   const missing = items.filter((x) => !x.owned);
   $('#fav-tab-n').textContent = all.length ? all.length : '';
   if (!all.length) {
-    el.innerHTML = '<div class="empty">Noch keine Favoriten. Markiere Songs in der Song-Liste oder in der Song-Ansicht mit ♡.</div>';
+    el.innerHTML = '<div class="empty">Noch keine Favoriten. Markiere Songs mit ♡ in der Song-Liste, in der Titelliste einer Disc oder in der Song-Ansicht.</div>';
     return;
   }
   // Discs, die ich nicht besitze, nach Anzahl fehlender Favoriten
@@ -465,7 +465,7 @@ function showRelease(id) {
     <h3>Titelliste (${songs.length || 'unbekannt'})</h3>
     ${songs.length && !isOwned(r.id) && haveVia ? `<p class="havebox"><b>${haveVia}</b> von ${songs.length} Songs hast du schon über andere Discs deiner Sammlung (↪) · <b>${songs.length - haveVia}</b> wären neu für dich.</p>` : ''}
     ${songs.length ? `<input type="search" id="track-filter" placeholder="In der Titelliste suchen …" style="margin-bottom:8px">
-      <ol class="tracks" id="tracks">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''} ${isFav(s.id) ? 'fav' : ''}"><span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
+      <ol class="tracks" id="tracks">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''} ${isFav(s.id) ? 'fav' : ''}">${favBtn(s.id)}<span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
       : '<p class="muted">Für diese Disc ist keine Titelliste bekannt. Du kannst sie über „Bearbeiten“ ergänzen.</p>'}
 
     ${r.notes.length ? `<h3>Hinweise</h3><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
@@ -508,7 +508,10 @@ function showRelease(id) {
     const q = norm(e.target.value).trim();
     $$('#tracks li').forEach((li) => { li.hidden = q && !li.dataset.k.includes(q); });
   });
-  $('#tracks')?.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) showSong(+li.dataset.song); });
+  $('#tracks')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-fav]')) return; // the heart toggles the favorite (global handler), not the song view
+    const li = e.target.closest('li'); if (li) showSong(+li.dataset.song);
+  });
   $$('.disc-link', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showRelease(el.dataset.id)));
   $$('.cmp li[data-song]', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showSong(+el.dataset.song)));
   $$('.open-disc', $('#drawer-body')).forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showRelease(el.dataset.open); }));

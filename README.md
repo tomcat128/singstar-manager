@@ -8,7 +8,7 @@ Katalog und Sammlungsverwaltung für alle SingStar-Discs und -Songs auf **PS2, P
 - **~2900 Songs** mit der Angabe, auf welchen Discs sie enthalten sind
 - **Filter:** Plattform, Region, Land, Spiel/Reihe, Menüsprache, Jahr, Sammlungsstatus, Titellisten-Status, enthaltener Song
 - **Sammlung:** besitze ich / Wunschliste, Zustand, Anzahl, Variante, Notizen, Statistik
-- **Favoriten:** Songs mit ♥ markieren, in der Song-Liste danach filtern, eigene Favoritenliste mit den Discs, die dir die meisten fehlenden Favoriten bringen
+- **Favoriten:** Songs mit ♥ markieren (in der Song-Liste, der Titelliste einer Disc oder der Song-Ansicht), in der Song-Liste danach filtern, eigene Favoritenliste mit den Discs, die dir die meisten fehlenden Favoriten bringen
 - **Pflege:** Discs anlegen und bearbeiten (Titelliste als `Interpret - Titel` je Zeile), Schreibweisen korrigieren, Backup-Export/-Import als JSON (inkl. Favoriten)
 - **Keine doppelten Songs:** Schreibweisen, die sich nur in Groß-/Kleinschreibung, Satzzeichen (Bindestrich, Komma, Apostroph …) oder Leerzeichen unterscheiden, gelten als derselbe Song. Neue Titellisten nutzen den vorhandenen Song; ältere Duplikate werden beim Start zusammengeführt (Katalog-Schreibweise bleibt, Disc-Zuordnungen und Favoriten wandern mit)
 
