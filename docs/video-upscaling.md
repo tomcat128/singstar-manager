@@ -23,3 +23,4 @@ Liste der Songs, deren Video nach der Konvertierung nachträglich hochskaliert u
 | 13.12.2026 | SingStar (US), PS3 | Beck – Loser | 720×404, 25 fps | 1280×720, 60 fps | geplant, noch nicht gestartet (Ergebnis nur auf Transcend) |
 | 14.12.2026 | SingStar Party (DE), PS2 | Buggles – Video Killed The Radio Star | 640×336, 25 fps | 1280×672, 60 fps | geplant, noch nicht gestartet (nur auf Transcend) |
 | 14.12.2026 | SingStar Schlager (DE), PS2 | Juliane Werding – Am Tag Als Conny Kramer Starb | 640×336, 25 fps | 1280×672, 60 fps | geplant, noch nicht gestartet (nur auf Transcend) |
+| 14.12.2026 | SingStar (DE), PS2 | Peter Schilling – Major Tom | 640×512 (4:3), 25 fps | 1280×1024, 60 fps | geplant, noch nicht gestartet (nur auf Transcend) |
