@@ -57,13 +57,13 @@ export function openDb(file) {
 }
 
 /**
- * Matching key for a song: spellings that differ only in case, apostrophes/quotes or whitespace
- * count as the same song (e.g. "Kein Bock Zu Geh’n" and "Kein Bock zu geh'n").
+ * Matching key for a song: spellings that differ only in case, punctuation or whitespace count as
+ * the same song, e.g. "Kein Bock Zu Geh’n" / "Kein Bock zu geh'n", "Sophie Ellis-Bextor" /
+ * "Sophie Ellis Bextor", "Big Big World" / "Big, Big World". Letters keep their accents.
  */
 export function songKey(artist, title) {
-  const n = (v) => String(v ?? '').normalize('NFC').toLowerCase()
-    .replace(/[’‘‚`´ʼ′]/g, "'").replace(/[“”„″]/g, '"').replace(/\s+/g, ' ').trim();
-  return `${n(artist)}\t${n(title)}`; // tab: cannot occur after the whitespace collapse (NUL would cut the text in SQLite)
+  const n = (v) => String(v ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  return `${n(artist)}|${n(title)}`; // '|' cannot occur in the parts
 }
 
 function migrateSongKeys(db) {
