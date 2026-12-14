@@ -63,7 +63,7 @@ export function openDb(file) {
 export function songKey(artist, title) {
   const n = (v) => String(v ?? '').normalize('NFC').toLowerCase()
     .replace(/[’‘‚`´ʼ′]/g, "'").replace(/[“”„″]/g, '"').replace(/\s+/g, ' ').trim();
-  return `${n(artist)}\u0000${n(title)}`;
+  return `${n(artist)}\t${n(title)}`; // tab: cannot occur after the whitespace collapse (NUL would cut the text in SQLite)
 }
 
 function migrateSongKeys(db) {
