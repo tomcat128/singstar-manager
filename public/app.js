@@ -16,10 +16,12 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
 const state = {
   data: null, releases: [], songs: new Map(), coll: new Map(), countries: {},
+  fav: new Set(), // favorisierte Song-IDs
   songDiscs: new Map(), // song id -> [release]
   tab: 'discs',
   d: loadPrefs('d', { q: '', platform: [], region: [], country: [], game: '', lang: '', yfrom: '', yto: '', coll: '', track: '', song: '', sort: 'title', group: false }),
-  s: loadPrefs('s', { artist: '', title: '', platform: [], region: [], country: [], coll: '', min: 1, sort: 'artist' }),
+  s: loadPrefs('s', { artist: '', title: '', platform: [], region: [], country: [], coll: '', fav: '', min: 1, sort: 'artist' }),
+  favQ: '',
   songLimit: PAGE, discLimit: 400,
   sel: [], // release ids selected for comparison (Strg+Klick)
   cmpQ: '', cmpDiffOnly: false, cmpMissing: false,
@@ -55,6 +57,7 @@ async function load() {
   state.releases = data.releases;
   state.songs = new Map(data.songs.map((s) => [s.id, s]));
   state.coll = new Map(data.collection.map((c) => [c.release_id, c]));
+  state.fav = new Set(data.favorites || []);
   state.songDiscs = new Map();
   for (const r of state.releases) {
     r._search = norm([r.title, r.game, r.serials.join(' '), r.country, state.countries[r.country]?.name, r.notes.join(' ')].join(' '));
@@ -71,6 +74,8 @@ async function load() {
 const countryName = (cc) => state.countries[cc]?.name || cc;
 const collOf = (id) => state.coll.get(id);
 const isOwned = (id) => collOf(id)?.status === 'owned';
+const isFav = (songId) => state.fav.has(songId);
+const favBtn = (songId) => `<button class="ico fav ${isFav(songId) ? 'on-fav' : ''}" type="button" data-fav="${songId}" title="${isFav(songId) ? 'Aus den Favoriten entfernen' : 'Zu den Favoriten'}">${isFav(songId) ? '♥' : '♡'}</button>`;
 // Discs aus der Sammlung, auf denen ein Song ist (optional ohne bestimmte Discs)
 const ownedVia = (songId, exclude = []) => (state.songDiscs.get(songId) || []).filter((r) => isOwned(r.id) && !exclude.includes(r.id));
 const coverUrl = (id) => `api/cover/${encodeURIComponent(id)}${state.coverBust[id] ? `?v=${state.coverBust[id]}` : ''}`;
@@ -122,6 +127,7 @@ function buildFilterUi() {
   chipGroup($('#s-region'), REGIONS.map((p) => [p, p]), s.region, redrawS);
   chipGroup($('#s-country'), cOpts, s.country, redrawS); titleFor($('#s-country'));
   chipGroup($('#s-coll'), [['', 'Alle'], ['owned', 'In meiner Sammlung'], ['wishlist', 'Auf Wunschliste'], ['missing', 'Nicht in Sammlung']], s.coll, (v) => { s.coll = v; redrawS(); }, false);
+  chipGroup($('#s-fav'), [['', 'Alle'], ['only', '♥ Nur Favoriten', state.fav.size], ['none', 'Ohne Favoriten']], s.fav, (v) => { s.fav = v; redrawS(); }, false);
 
   const games = [...new Set(state.releases.map((r) => r.game))].sort((a, b) => a.localeCompare(b, 'de'));
   $('#d-game').innerHTML = '<option value="">Alle</option>' + games.map((g) => `<option${g === d.game ? ' selected' : ''}>${esc(g)}</option>`).join('');
@@ -153,7 +159,7 @@ function bindInputs() {
   $$('[data-reset]').forEach((b) => b.addEventListener('click', () => {
     const which = b.dataset.reset;
     if (which === 'discs') Object.assign(state.d, { q: '', platform: [], region: [], country: [], game: '', lang: '', yfrom: '', yto: '', coll: '', track: '', song: '' });
-    else Object.assign(state.s, { artist: '', title: '', platform: [], region: [], country: [], coll: '', min: 1 });
+    else Object.assign(state.s, { artist: '', title: '', platform: [], region: [], country: [], coll: '', fav: '', min: 1 });
     savePrefs();
     for (const id of ['#d-q', '#d-song', '#d-yfrom', '#d-yto', '#s-artist', '#s-title']) $(id).value = '';
     $('#s-min').value = state.s.min;
@@ -276,6 +282,8 @@ function filterSongs() {
   for (const song of state.songs.values()) {
     if (a && !song._a.includes(a)) continue;
     if (t && !song._t.includes(t)) continue;
+    if (s.fav === 'only' && !isFav(song.id)) continue;
+    if (s.fav === 'none' && isFav(song.id)) continue;
     const discs = (state.songDiscs.get(song.id) || []).filter(relOk);
     if (!discs.length) continue;
     if (discs.length < s.min) continue;
@@ -300,15 +308,82 @@ function renderSongs() {
   $('#s-count').innerHTML = `<b>${list.length}</b> von ${state.songs.size} Songs · ${owned} in deiner Sammlung`;
   const el = $('#song-list');
   if (!list.length) { el.innerHTML = '<div class="empty">Keine Songs gefunden.</div>'; return; }
-  el.innerHTML = list.slice(0, state.songLimit).map(({ song, discs, owned }) => `
-    <div class="srow ${owned ? 'owned' : ''}" data-song="${song.id}">
-      <div class="a">${esc(song.artist)}</div>
-      <div class="t">${esc(song.title)}</div>
-      <div class="discchips">${discs.slice(0, 8).map((r) => `<span class="dchip ${collOf(r.id)?.status === 'owned' ? 'owned' : ''}" title="${esc(r.title)} (${esc(countryName(r.country))})">${r.platform} · ${esc(shortTitle(r))} · ${r.country}</span>`).join('')}${discs.length > 8 ? `<span class="dchip">+${discs.length - 8}</span>` : ''}</div>
-    </div>`).join('') +
+  el.innerHTML = list.slice(0, state.songLimit).map(songRow).join('') +
     (list.length > state.songLimit ? `<button class="btn more" id="song-more">Weitere ${Math.min(PAGE, list.length - state.songLimit)} von ${list.length - state.songLimit} anzeigen</button>` : '');
   $('#song-more')?.addEventListener('click', () => { state.songLimit += PAGE; renderSongs(); });
 }
+function songRow({ song, discs, owned }) {
+  return `
+    <div class="srow ${owned ? 'owned' : ''} ${isFav(song.id) ? 'fav' : ''}" data-song="${song.id}">
+      <div class="a">${esc(song.artist)}</div>
+      <div class="t">${esc(song.title)}</div>
+      <div class="discchips">${discs.length ? discs.slice(0, 8).map((r) => `<span class="dchip ${collOf(r.id)?.status === 'owned' ? 'owned' : ''}" title="${esc(r.title)} (${esc(countryName(r.country))})">${r.platform} · ${esc(shortTitle(r))} · ${r.country}</span>`).join('') : '<span class="muted small">auf keiner Disc</span>'}${discs.length > 8 ? `<span class="dchip">+${discs.length - 8}</span>` : ''}</div>
+      <div class="favcol">${favBtn(song.id)}</div>
+    </div>`;
+}
+
+async function toggleFav(id) {
+  const on = !isFav(id);
+  try {
+    await api(on ? 'PUT' : 'DELETE', 'api/favorites/' + id);
+    on ? state.fav.add(id) : state.fav.delete(id);
+    toast(on ? 'Zu den Favoriten hinzugefügt' : 'Aus den Favoriten entfernt');
+  } catch (e) { toast(e.message, true); return; }
+  // alle sichtbaren Herz-Knöpfe und Markierungen dieses Songs aktualisieren
+  for (const b of $$(`[data-fav="${id}"]`)) b.outerHTML = b.classList.contains('btn') ? favBigBtn(id) : favBtn(id);
+  $$(`.srow[data-song="${id}"], #tracks li[data-song="${id}"]`).forEach((el) => el.classList.toggle('fav', on));
+  const y = window.scrollY;
+  buildFilterUi(); renderSongs(); renderFavorites(); renderTopStats();
+  window.scrollTo(0, y);
+}
+const favBigBtn = (id) => `<button class="btn ${isFav(id) ? 'on-fav' : ''}" type="button" data-fav="${id}">${isFav(id) ? '♥ Favorit' : '♡ Zu den Favoriten'}</button>`;
+
+// ---------------------------------------------------------------- favorites view
+function renderFavorites() {
+  const el = $('#favorites-view');
+  const q = norm(state.favQ).trim();
+  const all = [...state.fav].map((id) => state.songs.get(id)).filter(Boolean)
+    .sort((a, b) => a.artist.localeCompare(b.artist, 'de') || a.title.localeCompare(b.title, 'de'));
+  const items = all.map((song) => {
+    const discs = (state.songDiscs.get(song.id) || []).slice().sort((a, b) => a.platform.localeCompare(b.platform) || a.title.localeCompare(b.title, 'de'));
+    return { song, discs, owned: discs.some((r) => isOwned(r.id)) };
+  });
+  const missing = items.filter((x) => !x.owned);
+  $('#fav-tab-n').textContent = all.length ? all.length : '';
+  if (!all.length) {
+    el.innerHTML = '<div class="empty">Noch keine Favoriten. Markiere Songs in der Song-Liste oder in der Song-Ansicht mit ♡.</div>';
+    return;
+  }
+  // Discs, die ich nicht besitze, nach Anzahl fehlender Favoriten
+  const gain = new Map();
+  for (const x of missing) for (const r of x.discs) if (!isOwned(r.id)) gain.set(r, (gain.get(r) || 0) + 1);
+  const best = [...gain.entries()].sort((a, b) => b[1] - a[1] || a[0].title.localeCompare(b[0].title, 'de')).slice(0, 8);
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const list = items.filter(({ song }) => !q || (song._a + ' ' + song._t).includes(q) || (song._a + ' - ' + song._t).includes(q));
+  el.innerHTML = `
+    <div class="cards">
+      <div class="card"><h3>Favoriten</h3><div class="stat">${all.length} <small>Songs</small></div></div>
+      <div class="card"><h3>In meiner Sammlung</h3><div class="stat">${all.length - missing.length} <small>von ${all.length}</small></div><div class="bar"><i style="width:${pct(all.length - missing.length, all.length)}%"></i></div></div>
+      ${best.length ? `<div class="card wide-card"><h3>Diese Discs bringen dir die meisten fehlenden Favoriten</h3>
+        <div class="disc-links">${best.map(([r, n]) => `<div class="disc-link ${collOf(r.id)?.status || ''}" data-id="${esc(r.id)}"><span class="badge ${r.platform}">${r.platform}</span><span class="badge cc">${esc(r.country)}</span><span>${esc(r.title)}</span>${collOf(r.id)?.status === 'wishlist' ? '<span class="badge wish">★ Wunsch</span>' : ''}<b class="plus" style="margin-left:auto">+${n}</b></div>`).join('')}</div></div>` : ''}
+    </div>
+    <div class="toolbar">
+      <input type="search" id="fav-q" placeholder="Favoriten durchsuchen …" value="${esc(state.favQ)}" style="max-width:320px">
+      <div class="count"><b>${list.length}</b> von ${all.length} Favoriten · ${missing.length} fehlen dir noch</div>
+      <div class="spacer"></div>
+      <button class="btn small" id="go-fav-songs">In Song-Liste filtern</button>
+    </div>
+    <div class="list">${list.map(songRow).join('') || '<div class="empty">Keine Favoriten für diese Suche.</div>'}</div>`;
+  const inp = $('#fav-q');
+  inp.oninput = () => {
+    state.favQ = inp.value; const pos = inp.selectionStart;
+    renderFavorites();
+    const n = $('#fav-q'); n.focus(); n.setSelectionRange(pos, pos);
+  };
+  $$('.disc-link', el).forEach((d) => d.addEventListener('click', () => showRelease(d.dataset.id)));
+  $('#go-fav-songs').onclick = () => { state.s.fav = 'only'; savePrefs(); buildFilterUi(); renderSongs(); switchTab('songs'); };
+}
+
 const shortTitle = (r) => r.title.replace(/^SingStar:?\s*/i, '') || 'SingStar';
 
 // ---------------------------------------------------------------- drawer: release
@@ -390,7 +465,7 @@ function showRelease(id) {
     <h3>Titelliste (${songs.length || 'unbekannt'})</h3>
     ${songs.length && !isOwned(r.id) && haveVia ? `<p class="havebox"><b>${haveVia}</b> von ${songs.length} Songs hast du schon über andere Discs deiner Sammlung (↪) · <b>${songs.length - haveVia}</b> wären neu für dich.</p>` : ''}
     ${songs.length ? `<input type="search" id="track-filter" placeholder="In der Titelliste suchen …" style="margin-bottom:8px">
-      <ol class="tracks" id="tracks">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''}"><span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
+      <ol class="tracks" id="tracks">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''} ${isFav(s.id) ? 'fav' : ''}"><span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
       : '<p class="muted">Für diese Disc ist keine Titelliste bekannt. Du kannst sie über „Bearbeiten“ ergänzen.</p>'}
 
     ${r.notes.length ? `<h3>Hinweise</h3><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
@@ -624,12 +699,13 @@ function showSong(id) {
   const others = [...state.songs.values()].filter((x) => x.id !== id && x._a === s._a).sort((a, b) => a.title.localeCompare(b.title, 'de'));
   openDrawer(`
     <div class="badges">${owned.length ? '<span class="badge status-known">In deiner Sammlung</span>' : '<span class="badge reg">Nicht in deiner Sammlung</span>'}</div>
+    <div class="song-fav">${favBigBtn(id)}</div>
     <h2>${esc(s.title)}</h2>
     <p class="muted" style="font-size:16px;margin:0">${esc(s.artist)}</p>
     <h3>Enthalten auf ${discs.length} Disc${discs.length === 1 ? '' : 's'}</h3>
     <div class="disc-links">${discs.map((x) => `
       <div class="disc-link ${collOf(x.id)?.status === 'owned' ? 'owned' : ''}" data-id="${esc(x.id)}"><span class="badge ${x.platform}">${x.platform}</span><span class="badge cc">${esc(x.country)}</span><span>${esc(x.title)}</span><span class="badge reg ${esc(x.region)}" style="margin-left:auto">${esc(x.region)}</span></div>`).join('')}</div>
-    ${others.length ? `<h3>Weitere Songs von ${esc(s.artist)}</h3><ol class="tracks">${others.map((o) => `<li data-song="${o.id}">${esc(o.title)} <span class="muted">(${(state.songDiscs.get(o.id) || []).length} Discs)</span></li>`).join('')}</ol>` : ''}
+    ${others.length ? `<h3>Weitere Songs von ${esc(s.artist)}</h3><ol class="tracks">${others.map((o) => `<li data-song="${o.id}" class="${isFav(o.id) ? 'fav' : ''}">${esc(o.title)} <span class="muted">(${(state.songDiscs.get(o.id) || []).length} Discs)</span></li>`).join('')}</ol>` : ''}
     <div class="btn-row" style="margin-top:22px"><button class="btn" id="s-edit" type="button">Schreibweise korrigieren</button></div>
   `);
   $$('.disc-link', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showRelease(el.dataset.id)));
@@ -744,7 +820,7 @@ function renderCollection() {
 
 function renderTopStats() {
   const owned = [...state.coll.values()].filter((c) => c.status === 'owned').length;
-  $('#topstats').innerHTML = `<b>${state.releases.length}</b> Discs · <b>${state.songs.size}</b> Songs · <b>${owned}</b> im Besitz`;
+  $('#topstats').innerHTML = `<b>${state.releases.length}</b> Discs · <b>${state.songs.size}</b> Songs · <b>${owned}</b> im Besitz · <b>${state.fav.size}</b> ♥`;
   const m = state.data.meta;
   $('#catalog-info').innerHTML = `Katalogstand: <b>${esc(m.catalog_generated || '–')}</b>, eingelesen am ${m.catalog_imported ? new Date(m.catalog_imported).toLocaleString('de-DE') : '–'}.<br>
     ${state.releases.filter((r) => r.tracklist_status !== 'unknown').length} von ${state.releases.length} Discs mit Titelliste.`;
@@ -756,6 +832,7 @@ function renderAll(keepScroll = false) {
   renderDiscs();
   renderSongs();
   renderCollection();
+  renderFavorites();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -771,6 +848,8 @@ function switchTab(tab) {
 function bindGlobal() {
   $$('.tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   document.addEventListener('click', (e) => {
+    const fav = e.target.closest('[data-fav]');
+    if (fav) { e.stopPropagation(); toggleFav(+fav.dataset.fav); return; }
     const act = e.target.closest('[data-act]');
     const row = e.target.closest('.row');
     if (act && row) { e.stopPropagation(); toggleColl(row.dataset.id, act.dataset.act); return; }
@@ -810,5 +889,5 @@ function bindGlobal() {
 bindGlobal();
 bindInputs();
 const initial = location.hash.slice(1);
-if (['discs', 'songs', 'collection', 'admin'].includes(initial)) switchTab(initial);
+if (['discs', 'songs', 'favorites', 'collection', 'admin'].includes(initial)) switchTab(initial);
 load().catch((e) => { document.body.insertAdjacentHTML('beforeend', `<div class="empty">Fehler beim Laden: ${esc(e.message)}</div>`); });

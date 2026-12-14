@@ -8,7 +8,8 @@ Katalog und Sammlungsverwaltung für alle SingStar-Discs und -Songs auf **PS2, P
 - **~2900 Songs** mit der Angabe, auf welchen Discs sie enthalten sind
 - **Filter:** Plattform, Region, Land, Spiel/Reihe, Menüsprache, Jahr, Sammlungsstatus, Titellisten-Status, enthaltener Song
 - **Sammlung:** besitze ich / Wunschliste, Zustand, Anzahl, Variante, Notizen, Statistik
-- **Pflege:** Discs anlegen und bearbeiten (Titelliste als `Interpret - Titel` je Zeile), Schreibweisen korrigieren, Backup-Export/-Import als JSON
+- **Favoriten:** Songs mit ♥ markieren, in der Song-Liste danach filtern, eigene Favoritenliste mit den Discs, die dir die meisten fehlenden Favoriten bringen
+- **Pflege:** Discs anlegen und bearbeiten (Titelliste als `Interpret - Titel` je Zeile), Schreibweisen korrigieren, Backup-Export/-Import als JSON (inkl. Favoriten)
 
 ## Installation mit Docker (empfohlen)
 

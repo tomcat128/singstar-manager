@@ -16,6 +16,7 @@
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="discs" class="active">Discs</button>
       <button role="tab" data-tab="songs">Songs</button>
+      <button role="tab" data-tab="favorites">Favoriten <span class="tab-n" id="fav-tab-n"></span></button>
       <button role="tab" data-tab="collection">Sammlung</button>
       <button role="tab" data-tab="admin">Verwaltung</button>
     </nav>
@@ -78,6 +79,7 @@
         <div class="field"><span>Region</span><div class="chips" id="s-region"></div></div>
         <div class="field"><span>Land / Ausgabe</span><div class="chips small" id="s-country"></div></div>
         <div class="field"><span>Sammlung</span><div class="chips" id="s-coll"></div></div>
+        <div class="field"><span>Favoriten</span><div class="chips" id="s-fav"></div></div>
         <label class="field"><span>Mindestens auf … Discs</span><input type="number" id="s-min" min="1" value="1"></label>
       </aside>
       <div class="content">
@@ -95,6 +97,11 @@
         </div>
         <div id="song-list" class="list"></div>
       </div>
+    </section>
+
+    <!-- FAVORITES -->
+    <section id="tab-favorites" class="tab">
+      <div class="content wide" id="favorites-view"></div>
     </section>
 
     <!-- COLLECTION -->

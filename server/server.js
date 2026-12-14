@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   openDb, importCatalog, fullCatalog, setCollection, removeCollection, saveRelease, deleteRelease,
-  updateSong, exportUserData, importUserData, getMeta, getRelease, httpError, catalogHash,
+  updateSong, setFavorite, exportUserData, importUserData, getMeta, getRelease, httpError, catalogHash,
 } from './db.js';
 import { createCoverStore } from './covers.js';
 
@@ -111,6 +111,8 @@ const routes = [
   ['PUT', /^\/api\/releases\/(.+)$/, async (req, m) => ({ id: saveRelease(db, decodeURIComponent(m[1]), await readBody(req)) })],
   ['DELETE', /^\/api\/releases\/(.+)$/, (req, m) => { deleteRelease(db, decodeURIComponent(m[1])); return { ok: true }; }],
   ['PUT', /^\/api\/songs\/(\d+)$/, async (req, m) => { updateSong(db, Number(m[1]), await readBody(req)); return { ok: true }; }],
+  ['PUT', /^\/api\/favorites\/(\d+)$/, (req, m) => { setFavorite(db, Number(m[1]), true); return { ok: true }; }],
+  ['DELETE', /^\/api\/favorites\/(\d+)$/, (req, m) => { setFavorite(db, Number(m[1]), false); return { ok: true }; }],
   ['GET', /^\/api\/export$/, (req, m, res) => {
     const name = `singstar-backup-${new Date().toISOString().slice(0, 10)}.json`;
     send(res, 200, exportUserData(db), { 'Content-Disposition': `attachment; filename="${name}"` });

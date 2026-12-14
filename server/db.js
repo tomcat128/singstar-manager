@@ -46,6 +46,10 @@ export function openDb(file) {
       condition TEXT, quantity INTEGER DEFAULT 1, variant TEXT, notes TEXT,
       updated_at TEXT
     );
+    CREATE TABLE IF NOT EXISTS favorites (
+      song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+      created_at TEXT
+    );
   `);
   return db;
 }
@@ -126,6 +130,7 @@ export function fullCatalog(db) {
   for (const l of db.prepare('SELECT release_id, song_id FROM release_songs').all()) byId.get(l.release_id)?.songs.push(l.song_id);
   const songs = db.prepare('SELECT id, artist, title, custom FROM songs ORDER BY artist COLLATE NOCASE, title COLLATE NOCASE').all();
   const collection = db.prepare('SELECT * FROM collection').all();
+  const favorites = db.prepare('SELECT song_id FROM favorites ORDER BY created_at').all().map((f) => f.song_id);
   return {
     meta: {
       catalog_generated: getMeta(db, 'catalog_generated'),
@@ -133,7 +138,7 @@ export function fullCatalog(db) {
       license_note: getMeta(db, 'license_note'),
     },
     countries: JSON.parse(getMeta(db, 'countries') || '{}'),
-    releases, songs, collection,
+    releases, songs, collection, favorites,
   };
 }
 
@@ -150,6 +155,12 @@ export function setCollection(db, releaseId, data) {
 
 export function removeCollection(db, releaseId) {
   db.prepare('DELETE FROM collection WHERE release_id = ?').run(releaseId);
+}
+
+export function setFavorite(db, songId, on) {
+  if (!db.prepare('SELECT 1 FROM songs WHERE id = ?').get(songId)) throw httpError(404, 'Song nicht gefunden');
+  if (on) db.prepare('INSERT OR IGNORE INTO favorites(song_id, created_at) VALUES(?, ?)').run(songId, new Date().toISOString());
+  else db.prepare('DELETE FROM favorites WHERE song_id = ?').run(songId);
 }
 
 const str = (v) => (v == null || v === '' ? null : String(v).slice(0, 2000));
@@ -222,6 +233,7 @@ export function exportUserData(db) {
   return {
     app: 'singstar-manager', version: 1, exported: new Date().toISOString(),
     collection: cat.collection,
+    favorites: cat.favorites.map((id) => ({ artist: songMap.get(id)?.artist, title: songMap.get(id)?.title })),
     custom_releases: cat.releases.filter((r) => r.custom).map((r) => ({
       ...r, songs: r.songs.map((id) => ({ artist: songMap.get(id)?.artist, title: songMap.get(id)?.title })),
     })),
@@ -230,7 +242,7 @@ export function exportUserData(db) {
 
 export function importUserData(db, data) {
   if (!data || data.app !== 'singstar-manager') throw httpError(400, 'Keine gültige Backup-Datei');
-  let rel = 0, col = 0;
+  let rel = 0, col = 0, fav = 0;
   for (const r of data.custom_releases || []) {
     saveRelease(db, r.id, { ...r, songs: r.songs });
     rel++;
@@ -238,5 +250,10 @@ export function importUserData(db, data) {
   for (const c of data.collection || []) {
     try { setCollection(db, c.release_id, c); col++; } catch { /* release missing */ }
   }
-  return { releases: rel, collection: col };
+  const findSong = db.prepare('SELECT id FROM songs WHERE artist = ? AND title = ?');
+  for (const f of data.favorites || []) {
+    const row = f?.artist && f?.title ? findSong.get(String(f.artist), String(f.title)) : null;
+    if (row) { setFavorite(db, row.id, true); fav++; }
+  }
+  return { releases: rel, collection: col, favorites: fav };
 }

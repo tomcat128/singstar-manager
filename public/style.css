@@ -149,7 +149,7 @@ label.inline select { width: auto; }
 
 /* songs */
 .srow {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 2fr); gap: 12px; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 2fr) 36px; gap: 12px; align-items: center;
   padding: 8px 12px; background: var(--panel); border-radius: var(--radius); cursor: pointer; border: 1px solid transparent;
 }
 .srow:hover { border-color: var(--line); background: var(--panel2); }
@@ -246,7 +246,9 @@ textarea.tracks { min-height: 260px; font-family: ui-monospace, Menlo, Consolas,
   .content { padding: 10px; }
   .row, .list-head { grid-template-columns: 46px minmax(0, 1fr) 40px 70px; }
   .row .ccol, .list-head .ccol, .row .yearcol, .list-head .yearcol { display: none; }
-  .srow { grid-template-columns: 1fr; gap: 2px; }
+  .srow { grid-template-columns: minmax(0, 1fr) 36px; gap: 2px 8px; }
+  .srow .a, .srow .t, .srow .discchips { grid-column: 1; }
+  .srow .favcol { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .kv { grid-template-columns: 110px 1fr; }
   .form-grid, .collbox .grid { grid-template-columns: 1fr; }
 }
@@ -375,3 +377,17 @@ ol.tracks li.have { color: var(--muted); }
   .rel-cover { flex-basis: auto; flex-direction: row; align-items: flex-end; }
   .cover { width: 110px; }
 }
+
+/* favorites */
+.ico.fav { font-size: 17px; }
+.ico.fav:hover { color: #ff7aa8; border-color: #ff7aa8; }
+.ico.on-fav { background: rgba(255, 92, 150, .18); border-color: #ff5c96; color: #ff5c96; }
+.btn.on-fav { border-color: #ff5c96; color: #ff8fb7; }
+.favcol { display: flex; justify-content: flex-end; }
+ol.tracks li.fav::after { content: ' ♥'; color: #ff5c96; font-size: 12px; }
+.song-fav { margin: 4px 0 8px; }
+.tabs button { white-space: nowrap; }
+.tab-n { display: inline-block; min-width: 18px; font-size: 11px; color: #ff8fb7; }
+.tab-n:empty { display: none; }
+.card.wide-card { grid-column: span 2; }
+@media (max-width: 800px) { .card.wide-card { grid-column: auto; } }
