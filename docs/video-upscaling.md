@@ -21,3 +21,5 @@ Liste der Songs, deren Video nach der Konvertierung nachträglich hochskaliert u
 | 13.12.2026 | SingStar Deutsch Rock-Pop (DE), PS2 | Buddy – Ab In Den Süden 2004 | 640×336, 25 fps | 1280×672, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
 | 13.12.2026 | SingStar (DE), PS3 | Junior Senior – Move Your Feet | 720×404, 25 fps | 1280×720, 60 fps | geplant, noch nicht gestartet (nur auf Transcend) |
 | 13.12.2026 | SingStar (US), PS3 | Beck – Loser | 720×404, 25 fps | 1280×720, 60 fps | geplant, noch nicht gestartet |
+| 14.12.2026 | SingStar Party (DE), PS2 | Buggles – Video Killed The Radio Star | 640×336, 25 fps | 1280×672, 60 fps | geplant, noch nicht gestartet (nur auf Transcend) |
+| 14.12.2026 | SingStar Schlager (DE), PS2 | Juliane Werding – Am Tag Als Conny Kramer Starb | 640×336, 25 fps | 1280×672, 60 fps | geplant, noch nicht gestartet (nur auf Transcend) |
