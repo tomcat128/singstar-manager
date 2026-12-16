@@ -40,7 +40,7 @@ Stand „vorgemerkt“: noch nicht begonnen. Die Disc stammt aus dem Katalog; �
 | 16.12.2026 | SingStar (DE), PS3 | Weezer – Buddy Holly | 720×404, 25 fps | 1280×720, 60 fps | zurückgestellt (nur auf Transcend) |
 | 16.12.2026 | SingStar ABBA (EU), PS3 | ABBA – Knowing Me, Knowing You | 720×404, 25 fps | 1280×720, 60 fps | vorgemerkt, Pfad und Auflösung geprüft (nur auf Transcend) |
 | 16.12.2026 | SingStar Deutsch Rock-Pop Vol. 2 (DE), PS2 | Die Moulinettes – Herr Rossi Sucht das Glück | 640×336, 25 fps | 1280×672, 60 fps | vorgemerkt, Pfad und Auflösung geprüft (nur auf Transcend) |
-| 16.12.2026 | SingStar (DE), PS2 | Falco – Rock Me Amadeus | 640×512 (4:3), 25 fps | 1280×1024, 60 fps | vorgemerkt, Pfad und Auflösung geprüft (nur auf Transcend) |
+| 16.12.2026 | SingStar (DE), PS2 | Falco – Rock Me Amadeus | 640×512 (4:3), 25 fps | 1280×1024, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
 | 16.12.2026 | SingStar Rocks! (DE), PS2 | Matthias Reim – Verdammt, Ich Lieb Dich | 640×336, 25 fps | 1280×672, 60 fps | vorgemerkt, Pfad und Auflösung geprüft (nur auf Transcend) |
 | 16.12.2026 | SingStar Legends (DE), PS2 | Lynyrd Skynyrd – Sweet Home Alabama | 640×336, 25 fps | 1280×672, 60 fps | vorgemerkt, Pfad und Auflösung geprüft (nur auf Transcend) |
 | 16.12.2026 | SingStar 80s (DE), PS2 | Modern Talking – Cheri Cheri Lady | 640×336, 25 fps | 1280×672, 60 fps | vorgemerkt, Pfad und Auflösung geprüft (nur auf Transcend) |
