@@ -17,6 +17,8 @@ Liste der Songs, deren Video nach der Konvertierung nachträglich hochskaliert u
 
 ## Liste
 
+Stand „vorgemerkt“: noch nicht begonnen. Die Disc stammt aus dem Katalog; „?“ heißt, dass es den Song auf mehreren Discs gibt bzw. dass Auflösung und Pfad noch am DeskMini geprüft werden müssen.
+
 | Datum | Disc | Song | Vorher | Nachher | Stand |
 |---|---|---|---|---|---|
 | 13.12.2026 | SingStar Summer Party (NL), PS2 | 2 Unlimited – No Limit | 640×336, 25 fps | 1280×672, 60 fps | in `upscaling/`, Sync geprüft (Festplatte + Transcend) |
@@ -36,3 +38,14 @@ Liste der Songs, deren Video nach der Konvertierung nachträglich hochskaliert u
 | 16.12.2026 | SingStar Rocks! (DE), PS2 | Selig – Ist Es Wichtig | 640×336, 25 fps | 1280×672, 60 fps | zurückgestellt (nur auf Transcend) |
 | 16.12.2026 | SingStar Deutsch Rock-Pop (DE), PS2 | Tokio Hotel – Durch Den Monsun | 640×336, 25 fps | 1280×672, 60 fps | zurückgestellt (nur auf Transcend) |
 | 16.12.2026 | SingStar (DE), PS3 | Weezer – Buddy Holly | 720×404, 25 fps | 1280×720, 60 fps | zurückgestellt (nur auf Transcend) |
+| 16.12.2026 | SingStar ABBA (DE), PS2 oder PS3? | ABBA – Knowing Me, Knowing You | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar Deutsch Rock-Pop Vol. 2 (DE), PS2 | Die Moulinettes – Herr Rossi Sucht das Glück | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar (DE), PS2 | Falco – Rock Me Amadeus | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar Rocks! (DE), PS2 | Matthias Reim – Verdammt, Ich Lieb Dich | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar Legends (DE), PS2? | Lynyrd Skynyrd – Sweet Home Alabama | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar '80s (DE), PS2 | Modern Talking – Cheri Cheri Lady | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar The Dome (DE), PS2 | Pur – Abenteuerland | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar Vol. 2 (US), PS3 | Phantom Planet – California | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar Amped (DE), PS2? | Soul Asylum – Runaway Train | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar '90s (US), PS2 | Soundgarden – Black Hole Sun | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar Fussballhits (DE), PS2 oder PS3? | Sportfreunde Stiller – 54, '74, '90, 2010 | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
