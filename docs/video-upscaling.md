@@ -11,6 +11,9 @@ Liste der Songs, deren Video nach der Konvertierung nachträglich hochskaliert u
 - **Ablage (seit 14.12.2026):** Die Original-Songs bleiben unverändert. Die hochskalierte Fassung liegt als kompletter Song-Ordner (Noten, Ton, Cover, neues Video) in einem parallelen Verzeichnis `upscaling/`, gegliedert wie die Originale: `upscaling/PS2/<Disc>/<Song>/` bzw. `upscaling/PS3/…`.
 - **Orte:** `~/UltraStar/upscaling/…` und `Transcend/SINGSTAR_ULTRASTAR/upscaling/…` (je nachdem, wo der Song liegt). Vorher lag das Original als `<Name>.mp4.backup` neben dem ersetzten Video; das ist zurückgebaut.
 - **Werkzeug:** `~/tools/video-upscale/upscale_song_gpu.sh QUELLE.mp4 ZIEL.mp4 [BREITE HÖHE]` (Grafik) bzw. `upscale_song.sh` (CPU) (Zwischenbilder in `~/video-upscale-work`, werden danach gelöscht)
+- **Rechner:** DeskMini X600 mit Radeon 780M (dort liegen auch die Werkzeuge). Dauer: ca. 1–1,5 h pro Song mit 3,5 min. Auf dem Laptop (i9-13950HX, nur Intel-Grafik) wären es geschätzt 2,5–4 h, deshalb dort nicht.
+- **Alternative: gemieteter Server (RunPod)** mit Nvidia-Grafikkarte, geschätzt 10–15 min pro Song für wenige Cent. Anleitung und Skripte: [runpod-upscaling.md](runpod-upscaling.md), `tools/runpod-upscale/`.
+- **Eigene Grafikkarte (eGPU)** am DeskMini, Stand 16.12.2026: per USB4 (nur DeskMini-Fassung ab 2025) oder M.2→OCuLink möglich, aber Grafikkarten sind gerade sehr teuer (RX 9060 XT 16 GB ca. 680–725 €, RTX 5060 ca. 500 €). Erst einmal nicht.
 
 ## Liste
 
