@@ -55,7 +55,9 @@ Claude braucht **keine** Zugangsdaten. Alles läuft über deinen eigenen Rechner
 2. **Secure Cloud** wählen. Die Rechner stehen dort in Rechenzentren. *Community Cloud* ist billiger, die Rechner gehören aber Privatleuten.
 3. Grafikkarte: **RTX 4090**. Eine RTX 3090, 4080 oder 5090 geht genauso. Mehr als eine Grafikkarte bringt nichts.
 4. Vorlage (*Template*): **RunPod PyTorch** (2.x, mit CUDA). PyTorch, Python und numpy sind dort schon dabei.
-5. Speicher: Container Disk 20 GB, Volume 20 GB reichen für einige Dutzend Songs.
+5. Speicher: **Container Disk etwa 30 GB**. Das reicht für Dutzende Songs, ein Song braucht grob 0,5 GB für Original plus Ergebnis. **Kein Network Volume** anlegen: Es kostet monatlich, auch wenn kein Pod läuft.
+   Die Meldung „Nothing mounted at the template's path … recommends 30 GB of persistent storage at /workspace“ kann man ignorieren. Ohne `/workspace` legt das Skript alles unter `/root/upscale` ab. Dauerhafter Speicher ist unnötig, weil der Pod nach dem Lauf ohnehin beendet wird.
+   Wer trotzdem `/workspace` möchte, stellt in der Pod-Konfiguration eine **Volume Disk** des Pods ein (20–30 GB). Sie wird beim Terminate mitgelöscht.
 6. *Deploy* und warten, bis der Pod läuft.
 7. Auf *Connect* klicken und die Zeile **„SSH over exposed TCP“** kopieren, z. B.
    ```
@@ -115,7 +117,7 @@ Dateien in `tools/runpod-upscale/`:
 | `start.sh` | Pod | `upscale.py` im Hintergrund starten (`job.log`, `job.pid`, `job.exit`) |
 | `upscale.py` | Pod | die eigentliche Umwandlung |
 
-Auf dem Pod liegt alles unter `/workspace/upscale/`: `in/<Kennung>/video.mp4` und `out/<Kennung>/video.mp4`. Die Kennung wird aus Pfad, Größe und Änderungszeit des Originals gebildet. Das Protokoll steht in `job.log`. Zum Nachsehen: `ssh root@IP -p PORT tail -f /workspace/upscale/job.log`.
+Auf dem Pod liegt alles unter `/workspace/upscale/` bzw., ohne Volume, unter `/root/upscale/`: `in/<Kennung>/video.mp4` und `out/<Kennung>/video.mp4`. Die Kennung wird aus Pfad, Größe und Änderungszeit des Originals gebildet. Das Protokoll steht in `job.log`. Zum Nachsehen: `ssh root@IP -p PORT tail -f /root/upscale/job.log` (bzw. `/workspace/upscale/job.log`).
 
 `upscale.py` arbeitet ohne Zwischenbilder auf der Festplatte: ffmpeg dekodiert → Real-ESRGAN (×4) → Verkleinern auf die Zielgröße → RIFE → ffmpeg kodiert. Alles läuft gleichzeitig.
 
