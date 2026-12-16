@@ -49,3 +49,6 @@ Stand „vorgemerkt“: noch nicht begonnen. Die Disc stammt aus dem Katalog; �
 | 16.12.2026 | SingStar Amped (DE), PS2? | Soul Asylum – Runaway Train | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
 | 16.12.2026 | SingStar '90s (US), PS2 | Soundgarden – Black Hole Sun | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
 | 16.12.2026 | SingStar Fussballhits (DE), PS2 oder PS3? | Sportfreunde Stiller – 54, '74, '90, 2010 | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar Deutsch Rock-Pop Vol. 2 (DE), PS2 | 2raumwohnung – 36 Grad | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar (DE), PS2 | A-ha – Take On Me | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
+| 16.12.2026 | SingStar Party (DE), PS2 | Bananarama – Venus | ? | ? | vorgemerkt, Pfad und Auflösung noch prüfen (Transcend am DeskMini) |
