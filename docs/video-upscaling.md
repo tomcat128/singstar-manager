@@ -32,8 +32,8 @@ Stand „vorgemerkt“: noch nicht begonnen. Die Disc stammt aus dem Katalog; �
 | 16.12.2026 | SingStar ABBA (EU), PS3 | ABBA – Money, Money, Money | 720×404, 25 fps | 1280×720, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
 | 16.12.2026 | SingStar Après Ski (DE), PS2 | E.A.V. – Ding Dong | 640×336, 25 fps | 1280×672, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
 | 16.12.2026 | SingStar Summer Party (DE), PS2 | Faith No More – Easy | 640×336, 25 fps | 1280×672, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
-| 16.12.2026 | SingStar (DE), PS2 | Fantastischen Vier – Sie Ist Weg | 640×512 (4:3), 25 fps | 1280×1024, 60 fps | zurückgestellt (nur auf Transcend) |
-| 16.12.2026 | SingStar Made In Germany (DE), PS3 | Lucilectric – Mädchen | 720×404, 25 fps | 1280×720, 60 fps | zurückgestellt (nur auf Transcend) |
+| 16.12.2026 | SingStar (DE), PS2 | Fantastischen Vier – Sie Ist Weg | 640×512 (4:3), 25 fps | 1280×1024, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
+| 16.12.2026 | SingStar Made In Germany (DE), PS3 | Lucilectric – Mädchen | 720×404, 25 fps | 1280×720, 60 fps | in `upscaling/`, Sync geprüft (nur auf Transcend) |
 | 16.12.2026 | SingStar Made In Germany (DE), PS3 | Scorpions – Send Me An Angel | 720×404, 25 fps | 1280×720, 60 fps | zurückgestellt (nur auf Transcend) |
 | 16.12.2026 | SingStar Rocks! (DE), PS2 | Selig – Ist Es Wichtig | 640×336, 25 fps | 1280×672, 60 fps | zurückgestellt (nur auf Transcend) |
 | 16.12.2026 | SingStar Deutsch Rock-Pop (DE), PS2 | Tokio Hotel – Durch Den Monsun | 640×336, 25 fps | 1280×672, 60 fps | zurückgestellt (nur auf Transcend) |
