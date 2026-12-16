@@ -4,10 +4,10 @@ Hochskalieren (Real-ESRGAN) und 25 → 60 fps (RIFE 4.6) auf einem stundenweise 
 
 | | DeskMini X600 (Radeon 780M) | RunPod, RTX 4090 (Schätzung) |
 |---|---|---|
-| Song mit 3,5 min | 1–1,5 h (gemessen) | ca. 10–15 min |
+| Song mit 3,5 min | 1–1,5 h (gemessen) | ca. 3–4 min (gemessen) |
 | Kosten | Strom | ca. 0,05–0,25 $ pro Song |
 
-Stand 16.12.2026. Die Werte für RunPod sind noch nicht gemessen. Nach dem ersten echten Lauf hier eintragen.
+Stand 16.12.2026. Gemessen am 16.12.2026 auf RunPod Secure Cloud, RTX 4090: 71–79 Ausgabebilder/s, also Selig – Ist Es Wichtig (3:46, PS2) in knapp 3 min und Scorpions – Send Me An Angel (4:29, PS3) in knapp 4 min. Der ganze Lauf mit Einrichtung, Hochladen und Herunterladen dauerte für beide Songs 12 min.
 
 ## Welcher Anbieter
 
@@ -130,7 +130,6 @@ Warum PyTorch statt der ncnn-Vulkan-Programme vom DeskMini: In den Docker-Contai
 
 ## Noch offen
 
-- Erster echter Lauf auf RunPod: Zeit pro Song messen und oben eintragen.
 - Ergebnis einmal mit einem auf dem DeskMini umgewandelten Song vergleichen. Dafür das Original eines Songs, der schon in `upscaling/` liegt, umwandeln. Das geht nur mit einer Kopie außerhalb der Ablage, weil das Skript Songs mit vorhandener `upscaling/`-Fassung überspringt. Ohne `--install` umwandeln und beide Videos nebeneinander ansehen. Die Skripte vom DeskMini (`~/tools/video-upscale/`) liegen nicht im Repo, deshalb ist nicht sicher, wie dort von ×4 auf ×2 verkleinert wird.
 
 ## Getestet
@@ -141,4 +140,4 @@ Am 16.12.2026 auf einem Laptop ohne Grafikkarte (`--cpu`) getestet. Verwendet wu
 - Zwischenbilder gleichmäßig, keine doppelten Bilder
 - `--install`: kompletter Song-Ordner in `upscaling/`, Original unverändert; erneuter Aufruf überspringt, Videos aus `upscaling/` werden abgelehnt
 
-Noch **nicht** auf einem echten RunPod-Pod mit Grafikkarte getestet.
+Am 16.12.2026 auf einem echten Pod getestet (Secure Cloud, RTX 4090, Vorlage RunPod PyTorch 2.8, 30 GB Container Disk), vom DeskMini aus mit `-i ~/.ssh/id_rsa`: Scorpions – Send Me An Angel (PS3) und Selig – Ist Es Wichtig (PS2). Ausgabe 1280×720 bzw. 1280×672, 60 fps, BT.709, Länge gleich, mit `check_sync.sh` höchstens 1/60 s Versatz. Die Original-Ordner sind unverändert, `.runpod.mp4` wird nach dem Ablegen entfernt.
