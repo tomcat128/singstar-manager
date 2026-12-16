@@ -9,6 +9,26 @@ Hochskalieren (Real-ESRGAN) und 25 → 60 fps (RIFE 4.6) auf einem stundenweise 
 
 Stand 16.12.2026. Die Werte für RunPod sind noch nicht gemessen. Nach dem ersten echten Lauf hier eintragen.
 
+## Welcher Anbieter
+
+Empfehlung: **RunPod, Secure Cloud**. Die Skripte sind dafür gebaut.
+
+| Rang | Anbieter | Warum | Preis RTX 4090 (ca.) |
+|---|---|---|---|
+| **1** | **RunPod, Secure Cloud** | Die Rechner stehen in Rechenzentren, nicht bei Privatleuten. Die Vorlage „RunPod PyTorch“ passt direkt, abgerechnet wird sekundengenau. | 0,69–0,89 $/h, also etwa 0,10–0,25 $ pro Song |
+| 2 | RunPod, Community Cloud | Gleiche Bedienung, billiger. Die Rechner gehören aber Privatleuten, und nicht jeder Pod hat eine öffentliche IP-Adresse („SSH over exposed TCP“). | ca. 0,34 $/h |
+| 3 | Vast.ai | Am billigsten. Ein Marktplatz mit stark schwankender Qualität, die Rechner gehören meist Privatleuten. Die Skripte sollten auch dort laufen (SSH plus PyTorch-Image), sind dort aber nicht getestet. | 0,20–0,50 $/h |
+
+Nicht geeignet:
+
+- **Hetzner GPU-Server**: nur monatlich mit Einrichtungsgebühr. Das lohnt sich erst bei wochenlangem Dauerbetrieb.
+- **Google Colab, Kaggle**: Die Sitzungen brechen ab, und Dateien müssen umständlich hin- und herkopiert werden. Die Skripte passen dort nicht.
+- **Replicate, Topaz-Cloud**: teurer, anderes Verfahren, nicht vergleichbar mit den bisherigen Songs.
+
+Warum Secure Cloud trotz Aufpreis: Pro Song spart man mit Community Cloud oder Vast.ai nur Cent-Beträge. Dafür lägen die urheberrechtlich geschützten Videos auf den Rechnern fremder Privatleute.
+
+Die Preise stammen von Vergleichsseiten mit Stand Mitte bis Ende 2026 (z. B. [RunPod-Preise](https://www.runpod.io/gpu-cloud/pricing), [Vast.ai-Preisübersicht](https://vast.ai/blog/how-much-does-it-cost-to-rent-a-gpu-in-the-cloud), [Vergleich RunPod/Lambda/Vast.ai 2026](https://tech-insider.org/runpod-vs-lambda-vs-vast-ai-2026/)). Vor dem Start auf der RunPod-Preisseite nachsehen.
+
 ## Was man braucht (Zugangsdaten)
 
 Claude braucht **keine** Zugangsdaten. Alles läuft über deinen eigenen Rechner und dein eigenes RunPod-Konto.
