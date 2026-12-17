@@ -19,6 +19,8 @@ const CATALOG = process.env.CATALOG_FILE || path.join(ROOT, 'data', 'catalog.jso
 const AUTH_USER = process.env.AUTH_USER || '';
 const AUTH_PASSWORD = process.env.AUTH_PASSWORD || '';
 const PUBLIC = path.join(ROOT, 'public');
+const PREVIEW_DIR = path.join(DATA_DIR, 'previews');
+const PREVIEWS = process.env.PREVIEWS !== '0';
 
 const db = openDb(DB_FILE);
 // COVER_FETCH=0 schaltet das Nachladen von Covern aus dem Internet ab (nur eigene Uploads)
@@ -75,6 +77,47 @@ async function serveCover(req, res, id) {
   fs.createReadStream(c.file).pipe(res);
 }
 
+// Song previews (docs/song-previews.md): DATA_DIR/previews/<hash>.mp4 plus index.json (songKey -> file)
+let previewCache = { at: 0, mtime: 0, map: {} };
+function previewMap() {
+  const idx = path.join(PREVIEW_DIR, 'index.json');
+  if (!PREVIEWS || !fs.existsSync(idx)) return {};
+  const mtime = fs.statSync(idx).mtimeMs;
+  if (mtime !== previewCache.mtime || Date.now() - previewCache.at > 60_000) {
+    let index = {};
+    try { index = JSON.parse(fs.readFileSync(idx, 'utf8')); } catch { /* half-written index: keep the old map */ return previewCache.map; }
+    const map = {};
+    for (const s of db.prepare('SELECT id, song_key FROM songs').all()) {
+      const f = index[s.song_key]?.file;
+      if (typeof f === 'string' && /^[0-9a-f]{16}\.mp4$/.test(f)) map[s.id] = f.slice(0, 16);
+    }
+    previewCache = { at: Date.now(), mtime, map };
+  }
+  return previewCache.map;
+}
+
+function servePreview(req, res, name) {
+  const file = path.join(PREVIEW_DIR, `${name}.mp4`);
+  if (!PREVIEWS || !fs.existsSync(file)) return send(res, 404, { error: 'Keine Vorschau' });
+  const { size, mtimeMs } = fs.statSync(file);
+  const etag = `"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
+  const base = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400', ETag: etag, 'X-Content-Type-Options': 'nosniff' };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m && (m[1] || m[2])) { // Range request (seeking, Safari)
+    let start, end;
+    if (m[1]) { start = parseInt(m[1], 10); end = m[2] ? Math.min(parseInt(m[2], 10), size - 1) : size - 1; }
+    else { start = Math.max(0, size - parseInt(m[2], 10)); end = size - 1; }
+    if (start > end || start >= size) { res.writeHead(416, { ...base, 'Content-Range': `bytes */${size}` }); return res.end(); }
+    res.writeHead(206, { ...base, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+    if (req.method === 'HEAD') return res.end();
+    return fs.createReadStream(file, { start, end }).pipe(res);
+  }
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, base); return res.end(); }
+  res.writeHead(200, { ...base, 'Content-Length': size });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(file).pipe(res);
+}
+
 function authorized(req) {
   if (!AUTH_PASSWORD) return true;
   const h = req.headers.authorization || '';
@@ -110,7 +153,7 @@ const routes = [
   ['POST', /^\/api\/releases$/, async (req) => ({ id: saveRelease(db, null, await readBody(req)) })],
   ['PUT', /^\/api\/releases\/(.+)$/, async (req, m) => ({ id: saveRelease(db, decodeURIComponent(m[1]), await readBody(req)) })],
   ['DELETE', /^\/api\/releases\/(.+)$/, (req, m) => { deleteRelease(db, decodeURIComponent(m[1])); return { ok: true }; }],
-  ['PUT', /^\/api\/songs\/(\d+)$/, async (req, m) => { updateSong(db, Number(m[1]), await readBody(req)); return { ok: true }; }],
+  ['PUT', /^\/api\/songs\/(\d+)$/, async (req, m) => { updateSong(db, Number(m[1]), await readBody(req)); previewCache.at = 0; return { ok: true }; }],
   ['PUT', /^\/api\/favorites\/(\d+)$/, (req, m) => { setFavorite(db, Number(m[1]), true); return { ok: true }; }],
   ['DELETE', /^\/api\/favorites\/(\d+)$/, (req, m) => { setFavorite(db, Number(m[1]), false); return { ok: true }; }],
   ['GET', /^\/api\/export$/, (req, m, res) => {
@@ -122,6 +165,9 @@ const routes = [
   ['GET', /^\/api\/cover\/(.+)$/, (req, m, res) => serveCover(req, res, decodeURIComponent(m[1]))],
   ['PUT', /^\/api\/cover\/(.+)$/, async (req, m) => { const id = decodeURIComponent(m[1]); releaseOr404(id); covers.saveCustom(id, await readRaw(req, 5 * 1024 * 1024)); return { ok: true }; }],
   ['DELETE', /^\/api\/cover\/(.+)$/, (req, m) => { const id = decodeURIComponent(m[1]); releaseOr404(id); covers.reset(id); return { ok: true }; }],
+  ['GET', /^\/api\/previews$/, () => previewMap()],
+  ['GET', /^\/api\/preview\/([0-9a-f]{16})\.mp4$/, (req, m, res) => servePreview(req, res, m[1])],
+  ['HEAD', /^\/api\/preview\/([0-9a-f]{16})\.mp4$/, (req, m, res) => servePreview(req, res, m[1])],
   ['GET', /^\/api\/health$/, () => ({ ok: true })],
 ];
 

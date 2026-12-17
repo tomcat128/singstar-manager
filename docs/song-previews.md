@@ -1,12 +1,12 @@
 # Konzept: Song-Vorschau (Preview) im SingStar Manager
 
-Stand: 17.12.2026, nur Konzept. Es ist noch nichts gebaut.
+Stand: 17.12.2026. Clips, Server und Oberfläche sind gebaut (siehe „Umsetzung“ am Ende); Übertragung auf den vServer und Deploy stehen noch aus.
 
 ## Ziel
 
 Zu jedem Song, den ich auf einer Disc besitze, gibt es im Archiv-Tool einen kurzen Clip mit Bild und Ton:
 
-- **Länge:** ca. 30 Sekunden, möglichst der Refrain, sonst ein Stück aus der Mitte
+- **Länge:** 20 Sekunden (am 17.12.2026 von 30 auf 20 s verkürzt), möglichst der Refrain, sonst ein Stück aus der Mitte
 - **Auflösung:** höchstens 640×480, Seitenverhältnis bleibt erhalten
 - **Abspielen:** direkt im Browser, in der Song-Liste, in der Titelliste einer Disc und in der Song-Ansicht
 
@@ -129,3 +129,14 @@ Die Clips sind Ausschnitte aus urheberrechtlich geschützter Musik und den Video
 4. Alle Clips erzeugen, mit rsync übertragen, App neu starten
 
 Vorschau für Songs auf der Wunschliste bzw. aus dem ganzen Katalog: Dafür fehlen die Quelldateien, also nein.
+
+## Umsetzung (17.12.2026)
+
+- **Werkzeug:** `tools/previews/make_previews.py` (Optionen `--dry-run`, `--limit`, `--only`, `--seconds`, `--jobs`, `--out`). Standard-Ausgabe am DeskMini: `~/singstar-previews/` (`<sha1(songKey)[:16]>.mp4` + `index.json`). Ein zweiter Aufruf wandelt nur neue oder geänderte Songs um.
+- **Startpunkt:** 1186 von 1240 Songs haben `#PREVIEWSTART` aus den SingStar-Daten. Nur die 54 Songs der ersten PS2-Disc SingStar (DE) haben keinen und starten bei 1/4 der Spieldauer. `#MEDLEYSTARTBEAT` kommt nicht vor.
+- **Quelle bei Doppelten:** PS3 vor PS2.
+- **4:3:** Alte PS2-Videos mit 640×512 sind 4:3-Bilder und werden 640×480 (nicht 600×480).
+- **Gesang:** Auf SingStar (DE) und bei Bananarama – Venus (Party DE) fehlt der Gesang in der `.m4a`, er liegt dort auf einer eigenen Spur. Liegt in `~/video-upscale-work/gesang/<Song>.m4a` eine Fassung mit Gesang (`~/tools/video-upscale/gesang_aus_dump.sh`, braucht die Dumps auf der Verbatim), nimmt das Skript diese. Kommt eine solche Datei später dazu, wird der Clip beim nächsten Lauf neu erzeugt.
+- **Größe/Zeit:** etwa 1,6 MB pro Clip, alle zusammen etwa 2 GB; am DeskMini etwa 1 s pro Clip (4 parallel).
+- **Server:** `GET /api/previews` (Song-ID → Datei, aus `index.json` über `song_key`, 60 s zwischengespeichert), `GET`/`HEAD /api/preview/<hash>.mp4` mit `Range` (206), `Cache-Control: private`. `PREVIEWS=0` schaltet ab. Ohne `DATA_DIR/previews/index.json` gibt es einfach keine ▶-Knöpfe.
+- **Oberfläche:** ▶ in Song-Liste, Titelliste einer Disc und Song-Ansicht („▶ Vorschau“); Player als Overlay, Esc oder Klick daneben schließt. Filter „hat Vorschau“ und Statistik fehlen noch.

@@ -51,7 +51,8 @@ function toast(msg, err = false) {
 
 // ---------------------------------------------------------------- data
 async function load() {
-  const data = await api('GET', 'api/catalog');
+  const [data, prev] = await Promise.all([api('GET', 'api/catalog'), api('GET', 'api/previews').catch(() => ({}))]);
+  state.prev = prev || {};
   state.data = data;
   state.countries = data.countries;
   state.releases = data.releases;
@@ -75,6 +76,8 @@ const countryName = (cc) => state.countries[cc]?.name || cc;
 const collOf = (id) => state.coll.get(id);
 const isOwned = (id) => collOf(id)?.status === 'owned';
 const isFav = (songId) => state.fav.has(songId);
+const hasPrev = (songId) => !!state.prev?.[songId];
+const prevBtn = (songId) => hasPrev(songId) ? `<button class="ico prev" type="button" data-prev="${songId}" title="Vorschau abspielen (20 s)">▶</button>` : '';
 const favBtn = (songId) => `<button class="ico fav ${isFav(songId) ? 'on-fav' : ''}" type="button" data-fav="${songId}" title="${isFav(songId) ? 'Aus den Favoriten entfernen' : 'Zu den Favoriten'}">${isFav(songId) ? '♥' : '♡'}</button>`;
 // Discs aus der Sammlung, auf denen ein Song ist (optional ohne bestimmte Discs)
 const ownedVia = (songId, exclude = []) => (state.songDiscs.get(songId) || []).filter((r) => isOwned(r.id) && !exclude.includes(r.id));
@@ -318,7 +321,7 @@ function songRow({ song, discs, owned }) {
       <div class="a">${esc(song.artist)}</div>
       <div class="t">${esc(song.title)}</div>
       <div class="discchips">${discs.length ? discs.slice(0, 8).map((r) => `<span class="dchip ${collOf(r.id)?.status === 'owned' ? 'owned' : ''}" title="${esc(r.title)} (${esc(countryName(r.country))})">${r.platform} · ${esc(shortTitle(r))} · ${r.country}</span>`).join('') : '<span class="muted small">auf keiner Disc</span>'}${discs.length > 8 ? `<span class="dchip">+${discs.length - 8}</span>` : ''}</div>
-      <div class="favcol">${favBtn(song.id)}</div>
+      <div class="favcol">${prevBtn(song.id)}${favBtn(song.id)}</div>
     </div>`;
 }
 
@@ -465,7 +468,7 @@ function showRelease(id) {
     <h3>Titelliste (${songs.length || 'unbekannt'})</h3>
     ${songs.length && !isOwned(r.id) && haveVia ? `<p class="havebox"><b>${haveVia}</b> von ${songs.length} Songs hast du schon über andere Discs deiner Sammlung (↪) · <b>${songs.length - haveVia}</b> wären neu für dich.</p>` : ''}
     ${songs.length ? `<input type="search" id="track-filter" placeholder="In der Titelliste suchen …" style="margin-bottom:8px">
-      <ol class="tracks" id="tracks">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''} ${isFav(s.id) ? 'fav' : ''}">${favBtn(s.id)}<span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
+      <ol class="tracks" id="tracks">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''} ${isFav(s.id) ? 'fav' : ''}">${favBtn(s.id)}${prevBtn(s.id)}<span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
       : '<p class="muted">Für diese Disc ist keine Titelliste bekannt. Du kannst sie über „Bearbeiten“ ergänzen.</p>'}
 
     ${r.notes.length ? `<h3>Hinweise</h3><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
@@ -509,7 +512,7 @@ function showRelease(id) {
     $$('#tracks li').forEach((li) => { li.hidden = q && !li.dataset.k.includes(q); });
   });
   $('#tracks')?.addEventListener('click', (e) => {
-    if (e.target.closest('[data-fav]')) return; // the heart toggles the favorite (global handler), not the song view
+    if (e.target.closest('[data-fav], [data-prev]')) return; // heart and ▶ are handled globally, not the song view
     const li = e.target.closest('li'); if (li) showSong(+li.dataset.song);
   });
   $$('.disc-link', $('#drawer-body')).forEach((el) => el.addEventListener('click', () => showRelease(el.dataset.id)));
@@ -702,7 +705,7 @@ function showSong(id) {
   const others = [...state.songs.values()].filter((x) => x.id !== id && x._a === s._a).sort((a, b) => a.title.localeCompare(b.title, 'de'));
   openDrawer(`
     <div class="badges">${owned.length ? '<span class="badge status-known">In deiner Sammlung</span>' : '<span class="badge reg">Nicht in deiner Sammlung</span>'}</div>
-    <div class="song-fav">${favBigBtn(id)}</div>
+    <div class="song-fav">${hasPrev(id) ? `<button class="btn" type="button" data-prev="${id}">▶ Vorschau</button> ` : ''}${favBigBtn(id)}</div>
     <h2>${esc(s.title)}</h2>
     <p class="muted" style="font-size:16px;margin:0">${esc(s.artist)}</p>
     <h3>Enthalten auf ${discs.length} Disc${discs.length === 1 ? '' : 's'}</h3>
@@ -847,12 +850,31 @@ function switchTab(tab) {
   window.scrollTo(0, 0);
 }
 
+// ---------------------------------------------------------------- preview player (only one clip plays at a time)
+function playPreview(id) {
+  const s = state.songs.get(id), f = state.prev?.[id];
+  if (!s || !f) return;
+  const box = $('#preview');
+  box.innerHTML = `<div class="pv-box" role="dialog" aria-label="Vorschau">
+    <div class="pv-head"><div><b>${esc(s.title)}</b><span class="muted"> · ${esc(s.artist)}</span></div><button class="ico" type="button" data-prev-close title="Schließen (Esc)">✕</button></div>
+    <video src="api/preview/${f}.mp4" controls autoplay playsinline preload="none"></video></div>`;
+  box.hidden = false;
+}
+function closePreview() {
+  const box = $('#preview');
+  box.querySelector('video')?.pause();
+  box.innerHTML = '';
+  box.hidden = true;
+}
+
 // ---------------------------------------------------------------- events
 function bindGlobal() {
   $$('.tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   document.addEventListener('click', (e) => {
     const fav = e.target.closest('[data-fav]');
     if (fav) { e.stopPropagation(); toggleFav(+fav.dataset.fav); return; }
+    const pv = e.target.closest('[data-prev]');
+    if (pv) { e.stopPropagation(); playPreview(+pv.dataset.prev); return; }
     const act = e.target.closest('[data-act]');
     const row = e.target.closest('.row');
     if (act && row) { e.stopPropagation(); toggleColl(row.dataset.id, act.dataset.act); return; }
@@ -871,7 +893,12 @@ function bindGlobal() {
   });
   $('#drawer-close').onclick = closeDrawer;
   $('#drawer-backdrop').onclick = closeDrawer;
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').open) closeDrawer(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#preview').hidden) { closePreview(); return; }
+    if (!$('#modal').open) closeDrawer();
+  });
+  $('#preview').addEventListener('click', (e) => { if (e.target.id === 'preview' || e.target.closest('[data-prev-close]')) closePreview(); });
   $('#btn-new-release').onclick = () => editRelease(null);
   $('#btn-reload').onclick = async () => {
     if (!confirm('Katalog aus data/catalog.json neu einlesen?')) return;
