@@ -12,6 +12,7 @@ Concept: docs/song-previews.md. Runs on the DeskMini (Python 3 + ffmpeg only).
   anamorphic 16:9 and become 640x360.
 - Sound: --gesang DIR/<Song>.m4a (backing track + vocals) if present, else the song's own audio.
 - Output: <out>/<sha1(songKey)[:16]>.mp4 and <out>/index.json. Unchanged clips are skipped.
+- aliases.json (next to this script) adds index entries for songs spelled differently in the app.
 """
 import argparse, hashlib, json, os, re, subprocess, sys, unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -207,8 +208,22 @@ def main():
             if done % 25 == 0:
                 idx_path.write_text(json.dumps(index, ensure_ascii=False, indent=0))
                 print(f"{done}/{len(todo)}", flush=True)
+    add_aliases(index)
     idx_path.write_text(json.dumps(index, ensure_ascii=False, indent=0))
     print(f"fertig: {done} Clips, index.json mit {len(index)} Einträgen")
+
+
+def add_aliases(index):
+    """aliases.json: songKey in the app -> songKey of the song folder, for songs spelled differently in the app."""
+    p = Path(__file__).with_name("aliases.json")
+    if not p.exists():
+        return
+    for app_key in [k for k, v in index.items() if v.get("alias_of")]:
+        del index[app_key]
+    for app_key, a in json.loads(p.read_text(encoding="utf-8")).items():
+        src = index.get(a["clip"])
+        if src and app_key not in index:
+            index[app_key] = {**src, "alias_of": a["clip"]}
 
 
 if __name__ == "__main__":

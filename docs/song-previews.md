@@ -1,6 +1,6 @@
 # Konzept: Song-Vorschau (Preview) im SingStar Manager
 
-Stand: 17.12.2026. Clips, Server und Oberfläche sind gebaut (siehe „Umsetzung“ am Ende); Übertragung auf den vServer und Deploy stehen noch aus.
+Stand: 17.12.2026. Gebaut und auf dem vServer live: 1240 Clips, ▶ für 1231 von 1247 eigenen Songs (siehe „Umsetzung“ am Ende).
 
 ## Ziel
 
@@ -141,3 +141,5 @@ Vorschau für Songs auf der Wunschliste bzw. aus dem ganzen Katalog: Dafür fehl
 - **Größe/Zeit:** etwa 1,6 MB pro Clip, alle zusammen etwa 2 GB; am DeskMini etwa 1 s pro Clip (4 parallel).
 - **Server:** `GET /api/previews` (Song-ID → Datei, aus `index.json` über `song_key`, 60 s zwischengespeichert), `GET`/`HEAD /api/preview/<hash>.mp4` mit `Range` (206), `Cache-Control: private`. `PREVIEWS=0` schaltet ab. Ohne `DATA_DIR/previews/index.json` gibt es einfach keine ▶-Knöpfe.
 - **Oberfläche:** ▶ in Song-Liste, Titelliste einer Disc und Song-Ansicht („▶ Vorschau“); Player als Overlay, Esc oder Klick daneben schließt. Filter „hat Vorschau“ und Statistik fehlen noch.
+- **Schreibweisen:** 102 eigene Songs heißen in der App etwas anders als im Song-Ordner (z. B. „Europe – The Final Countdown“ / „Final Countdown“, türkische Sonderzeichen). `tools/previews/aliases.json` ordnet sie zu (App-songKey → Ordner-songKey), das Skript trägt sie zusätzlich in `index.json` ein. Ohne Clip bleiben 16 eigene Songs, für die es keinen Song-Ordner gibt (u. a. die PS3-Bonustitel von Polskie Hity, M People – Moving On Up, Lou Bega – Mambo No. 5).
+- **Übertragung:** `rsync -a --delete -e "ssh -i ~/.ssh/id_rsa" ~/singstar-previews/ mcp@158.220.101.149:` (Schlüssel des DeskMini bei `mcp`, per `rrsync` auf `~/projekte/singstar/data/previews` beschränkt, seit 17.12.2026). Die App liest `index.json` spätestens nach 60 s neu, ein Neustart ist nicht nötig.
