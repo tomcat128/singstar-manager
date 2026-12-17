@@ -8,7 +8,8 @@ Concept: docs/song-previews.md. Runs on the DeskMini (Python 3 + ffmpeg only).
 - Source: <src>/PS2|PS3/<Disc>/<Song>/ with the UltraStar .txt (folders under upscaling/ are ignored).
 - One clip per song (songKey as in server/db.js); if a song is on several discs, PS3 wins over PS2.
 - Start: #PREVIEWSTART, else #MEDLEYSTARTBEAT, else 1/4 of the song. Length: --seconds (default 20).
-- Old PS2 videos stored as 640x512 are 4:3 pictures and become 640x480.
+- Old PS2 videos stored as 640x512 are 4:3 pictures and become 640x480; PS3 videos stored as 720x576 are
+  anamorphic 16:9 and become 640x360.
 - Sound: --gesang DIR/<Song>.m4a (backing track + vocals) if present, else the song's own audio.
 - Output: <out>/<sha1(songKey)[:16]>.mp4 and <out>/index.json. Unchanged clips are skipped.
 """
@@ -90,11 +91,12 @@ def plan(s, seconds, gesang_dir):
     video = folder / t["VIDEO"] if t.get("VIDEO") else None
     if video is not None and not video.is_file():
         video = None
-    four3 = False
+    fix = None
     if video is not None:
         r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                             "-of", "csv=p=0", str(video)], capture_output=True, text=True)
-        four3 = r.stdout.strip() == "640,512"  # old PS2 videos: 4:3 picture stored as 640x512
+        # stored size -> real picture: old PS2 videos 640x512 are 4:3, PS3 videos 720x576 are anamorphic 16:9 (PAL DVD)
+        fix = {"640,512": "640:480", "720,576": "640:360"}.get(r.stdout.strip())
     cover = folder / t["COVER"] if t.get("COVER") and (folder / t["COVER"]).is_file() else None
     dur = probe_duration(audio) or 0
     gap, bpm = num(t.get("GAP")) or 0, num(t.get("BPM"))
@@ -108,7 +110,7 @@ def plan(s, seconds, gesang_dir):
         start = max(0.0, min(start, dur - seconds - 0.5))
     vgap = num(t.get("VIDEOGAP")) or 0
     return {"audio": str(audio), "video": str(video) if video else None, "cover": str(cover) if cover else None,
-            "start": round(start, 2), "vstart": round(start - vgap, 2), "rule": rule, "four3": four3,
+            "start": round(start, 2), "vstart": round(start - vgap, 2), "rule": rule, "fix": fix,
             "vocals_added": bool(g and g.is_file())}, None
 
 
@@ -120,7 +122,7 @@ def encode(p, out, seconds):
     if p["video"]:
         vin = ["-ss", str(max(0, p["vstart"])), "-t", str(seconds), "-i", p["video"]]
         pad = f"tpad=start_duration={-p['vstart']}:start_mode=clone," if p["vstart"] < 0 else ""
-        vf = pad + ("scale=640:480" if p["four3"] else scale) + "," + fade_v
+        vf = pad + (f"scale={p['fix']},setsar=1" if p["fix"] else scale) + "," + fade_v
     elif p["cover"]:
         vin = ["-loop", "1", "-framerate", "25", "-t", str(seconds), "-i", p["cover"]]
         vf = scale + ",format=yuv420p," + fade_v
@@ -174,9 +176,9 @@ def main():
         name = hashlib.sha1(s["key"].encode()).hexdigest()[:16] + ".mp4"
         entry = {"file": name, "artist": s["artist"], "title": s["title"], "platform": s["platform"],
                  "source": s["folder"], "start": p["start"], "rule": p["rule"], "seconds": a.seconds,
-                 "vocals_added": p["vocals_added"], "audio_mtime": int(os.path.getmtime(p["audio"]))}
+                 "vocals_added": p["vocals_added"], "fix": p["fix"], "audio_mtime": int(os.path.getmtime(p["audio"]))}
         old = index.get(s["key"])
-        if old and (out / name).exists() and all(old.get(k) == entry[k] for k in ("source", "start", "seconds", "vocals_added", "audio_mtime")):
+        if old and (out / name).exists() and all(old.get(k) == entry[k] for k in ("source", "start", "seconds", "vocals_added", "fix", "audio_mtime")):
             continue
         todo.append((s, p, entry))
 
