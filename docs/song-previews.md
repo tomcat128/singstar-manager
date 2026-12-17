@@ -88,11 +88,11 @@ ffmpeg -ss $VSTART -t 30 -i video.mp4 \
 
 - Auf dem Server: `~/projekte/singstar/data/previews/` (neben `covers/`), auf allen anderen Installationen `DATA_DIR/previews/`
 - **Übertragung vom DeskMini per rsync über SSH** als Benutzer `mcp`. Auf dem vServer ist alles dafür da (geprüft am 17.12.2026): sshd auf Port 22, nur Anmeldung per Schlüssel, `rsync` und `rrsync` installiert. Es fehlt nur der Schlüssel:
-  1. Am DeskMini einen eigenen Schlüssel nur dafür anlegen: `ssh-keygen -t ed25519 -f ~/.ssh/singstar_previews -N ""`
-  2. Den **öffentlichen** Teil (`~/.ssh/singstar_previews.pub`) in `/home/mcp/.ssh/authorized_keys` auf dem vServer eintragen, beschränkt auf den Vorschau-Ordner:
+  1. **Claude Code am DeskMini** liest den vorhandenen öffentlichen Schlüssel des DeskMini (`~/.ssh/id_ed25519.pub` bzw. `id_rsa.pub`). Ein neuer Schlüssel ist nicht nötig. Er steht auf dem vServer bisher nur bei `root` bzw. `sicherung`, nicht bei `mcp`.
+  2. Claude trägt ihn über den **MCP-Zugang zum vServer** (läuft als `mcp`, ist auch am DeskMini eingerichtet) in `/home/mcp/.ssh/authorized_keys` ein (`.ssh` mit Rechten 700, Datei 600; `/home/mcp` hat 750, das passt für sshd). Die Zeile ist auf den Vorschau-Ordner beschränkt:
      `command="/usr/bin/rrsync /home/mcp/projekte/singstar/data/previews",restrict ssh-ed25519 AAAA… deskmini-previews`
-     Damit kann der Schlüssel nur Dateien in diesen einen Ordner schreiben, keine Shell, keine Weiterleitungen.
-  3. Übertragen: `rsync -av --delete -e "ssh -i ~/.ssh/singstar_previews" previews/ mcp@<vServer>:`
+     Damit kann der Schlüssel als `mcp` nur Dateien in diesen einen Ordner schreiben, keine Shell, keine Weiterleitungen. Die Anmeldung als `root` bleibt davon unberührt.
+  3. Übertragen: `rsync -av --delete previews/ mcp@<vServer>:` (Ordner vorher über MCP anlegen: `mkdir -p ~/projekte/singstar/data/previews`)
 - Die großen Dateien gehen direkt vom DeskMini zum Server, nicht über Claude: Über den MCP-Zugang laufen nur Befehle und Textdateien, nicht 4 GB Video.
 - Später neu erzeugt werden nur geänderte oder neue Songs (das Skript vergleicht Quelldatei und Startpunkt mit `index.json`).
 - Die Clips gehören **nicht** ins Git-Repo und nicht in den JSON-Backup-Export.
