@@ -77,7 +77,10 @@ const collOf = (id) => state.coll.get(id);
 const isOwned = (id) => collOf(id)?.status === 'owned';
 const isFav = (songId) => state.fav.has(songId);
 const hasPrev = (songId) => !!state.prev?.[songId];
-const prevBtn = (songId) => hasPrev(songId) ? `<button class="ico prev" type="button" data-prev="${songId}" title="Vorschau abspielen (20 s)">▶</button>` : '';
+// ▶ spielt die Vorschau mit Bild, ♪ nur den Ton (dieselbe Datei)
+const prevBtn = (songId) => hasPrev(songId)
+  ? `<button class="ico prev" type="button" data-prev="${songId}" title="Vorschau abspielen (20 s)">▶</button><button class="ico prev" type="button" data-prev="${songId}" data-audio title="Nur Ton abspielen (20 s)">♪</button>`
+  : '';
 const favBtn = (songId) => `<button class="ico fav ${isFav(songId) ? 'on-fav' : ''}" type="button" data-fav="${songId}" title="${isFav(songId) ? 'Aus den Favoriten entfernen' : 'Zu den Favoriten'}">${isFav(songId) ? '♥' : '♡'}</button>`;
 // Discs aus der Sammlung, auf denen ein Song ist (optional ohne bestimmte Discs)
 const ownedVia = (songId, exclude = []) => (state.songDiscs.get(songId) || []).filter((r) => isOwned(r.id) && !exclude.includes(r.id));
@@ -705,7 +708,7 @@ function showSong(id) {
   const others = [...state.songs.values()].filter((x) => x.id !== id && x._a === s._a).sort((a, b) => a.title.localeCompare(b.title, 'de'));
   openDrawer(`
     <div class="badges">${owned.length ? '<span class="badge status-known">In deiner Sammlung</span>' : '<span class="badge reg">Nicht in deiner Sammlung</span>'}</div>
-    <div class="song-fav">${hasPrev(id) ? `<button class="btn" type="button" data-prev="${id}">▶ Vorschau</button> ` : ''}${favBigBtn(id)}</div>
+    <div class="song-fav">${hasPrev(id) ? `<button class="btn" type="button" data-prev="${id}">▶ Vorschau</button> <button class="btn" type="button" data-prev="${id}" data-audio>♪ Nur Ton</button> ` : ''}${favBigBtn(id)}</div>
     <h2>${esc(s.title)}</h2>
     <p class="muted" style="font-size:16px;margin:0">${esc(s.artist)}</p>
     <h3>Enthalten auf ${discs.length} Disc${discs.length === 1 ? '' : 's'}</h3>
@@ -851,18 +854,23 @@ function switchTab(tab) {
 }
 
 // ---------------------------------------------------------------- preview player (only one clip plays at a time)
-function playPreview(id) {
+function playPreview(id, audioOnly = false) {
   const s = state.songs.get(id), f = state.prev?.[id];
   if (!s || !f) return;
   const box = $('#preview');
-  box.innerHTML = `<div class="pv-box" role="dialog" aria-label="Vorschau">
-    <div class="pv-head"><div><b>${esc(s.title)}</b><span class="muted"> · ${esc(s.artist)}</span></div><button class="ico" type="button" data-prev-close title="Schließen (Esc)">✕</button></div>
-    <video src="api/preview/${f}.mp4" controls autoplay playsinline preload="none"></video></div>`;
+  // Nur Ton: dieselbe MP4 in einem <audio>-Element, das Bild wird nicht gezeigt
+  const media = audioOnly
+    ? `<audio src="api/preview/${f}.mp4" controls autoplay preload="none"></audio>`
+    : `<video src="api/preview/${f}.mp4" controls autoplay playsinline preload="none"></video>`;
+  box.innerHTML = `<div class="pv-box ${audioOnly ? 'pv-audio' : ''}" role="dialog" aria-label="${audioOnly ? 'Vorschau (nur Ton)' : 'Vorschau'}">
+    <div class="pv-head"><div class="pv-title">${audioOnly ? '<span class="pv-note">♪</span>' : ''}<b>${esc(s.title)}</b><span class="muted"> · ${esc(s.artist)}</span></div>
+    <div class="pv-actions">${favBtn(id)}<button class="ico" type="button" data-prev-close title="Schließen (Esc)">✕</button></div></div>
+    ${media}</div>`;
   box.hidden = false;
 }
 function closePreview() {
   const box = $('#preview');
-  box.querySelector('video')?.pause();
+  box.querySelector('video, audio')?.pause();
   box.innerHTML = '';
   box.hidden = true;
 }
@@ -874,7 +882,7 @@ function bindGlobal() {
     const fav = e.target.closest('[data-fav]');
     if (fav) { e.stopPropagation(); toggleFav(+fav.dataset.fav); return; }
     const pv = e.target.closest('[data-prev]');
-    if (pv) { e.stopPropagation(); playPreview(+pv.dataset.prev); return; }
+    if (pv) { e.stopPropagation(); playPreview(+pv.dataset.prev, 'audio' in pv.dataset); return; }
     const act = e.target.closest('[data-act]');
     const row = e.target.closest('.row');
     if (act && row) { e.stopPropagation(); toggleColl(row.dataset.id, act.dataset.act); return; }

@@ -149,7 +149,7 @@ label.inline select { width: auto; }
 
 /* songs */
 .srow {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 2fr) 72px; gap: 12px; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 2fr) 108px; gap: 12px; align-items: center;
   padding: 8px 12px; background: var(--panel); border-radius: var(--radius); cursor: pointer; border: 1px solid transparent;
 }
 .srow:hover { border-color: var(--line); background: var(--panel2); }
@@ -246,7 +246,7 @@ textarea.tracks { min-height: 260px; font-family: ui-monospace, Menlo, Consolas,
   .content { padding: 10px; }
   .row, .list-head { grid-template-columns: 46px minmax(0, 1fr) 40px 70px; }
   .row .ccol, .list-head .ccol, .row .yearcol, .list-head .yearcol { display: none; }
-  .srow { grid-template-columns: minmax(0, 1fr) 72px; gap: 2px 8px; }
+  .srow { grid-template-columns: minmax(0, 1fr) 108px; gap: 2px 8px; }
   .srow .a, .srow .t, .srow .discchips { grid-column: 1; }
   .srow .favcol { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .kv { grid-template-columns: 110px 1fr; }
@@ -385,6 +385,7 @@ ol.tracks li.have { color: var(--muted); }
 .btn.on-fav { border-color: #ff5c96; color: #ff8fb7; }
 .favcol { display: flex; justify-content: flex-end; gap: 4px; }
 .ico.prev { font-size: 13px; color: var(--accent); }
+.ico.prev[data-audio] { font-size: 17px; }
 .tracks li .ico.prev { display: inline-grid; vertical-align: middle; margin-right: 6px; }
 /* preview player */
 .preview { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); display: grid; place-items: center; padding: 16px; }
@@ -392,6 +393,11 @@ ol.tracks li.have { color: var(--muted); }
 .pv-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; width: min(680px, 100%); box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
 .pv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .pv-box video { width: 100%; max-height: 70vh; border-radius: 6px; background: #000; display: block; }
+.pv-box audio { width: 100%; display: block; }
+.pv-box.pv-audio { width: min(460px, 100%); }
+.pv-title { min-width: 0; }
+.pv-note { color: var(--accent); margin-right: 6px; }
+.pv-actions { display: flex; gap: 4px; flex: none; }
 ol.tracks li.fav::after { content: ' ♥'; color: #ff5c96; font-size: 12px; }
 /* disc track list: clickable heart in front of each song instead of the mark after it */
 #tracks li.fav::after { content: none; }
