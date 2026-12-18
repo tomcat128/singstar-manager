@@ -398,6 +398,10 @@ ol.tracks li.have { color: var(--muted); }
 .pv-title { min-width: 0; }
 .pv-note { color: var(--accent); margin-right: 6px; }
 .pv-actions { display: flex; gap: 4px; flex: none; }
+.pv-disc { font-size: 12px; margin-top: 2px; }
+.ico.pv-nav { font-size: 16px; }
+.ico.pv-nav:disabled { opacity: .35; cursor: default; }
+.ico.pv-nav:disabled:hover { color: var(--muted); border-color: var(--line); }
 ol.tracks li.fav::after { content: ' ♥'; color: #ff5c96; font-size: 12px; }
 /* disc track list: clickable heart in front of each song instead of the mark after it */
 #tracks li.fav::after { content: none; }

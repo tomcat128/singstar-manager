@@ -345,6 +345,7 @@ async function toggleFav(id) {
 const favBigBtn = (id) => `<button class="btn ${isFav(id) ? 'on-fav' : ''}" type="button" data-fav="${id}">${isFav(id) ? '♥ Favorit' : '♡ Zu den Favoriten'}</button>`;
 
 // ---------------------------------------------------------------- favorites view
+const favMatch = (song, q) => !q || (song._a + ' ' + song._t).includes(q) || (song._a + ' - ' + song._t).includes(q);
 function renderFavorites() {
   const el = $('#favorites-view');
   const q = norm(state.favQ).trim();
@@ -365,7 +366,7 @@ function renderFavorites() {
   for (const x of missing) for (const r of x.discs) if (!isOwned(r.id)) gain.set(r, (gain.get(r) || 0) + 1);
   const best = [...gain.entries()].sort((a, b) => b[1] - a[1] || a[0].title.localeCompare(b[0].title, 'de')).slice(0, 8);
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-  const list = items.filter(({ song }) => !q || (song._a + ' ' + song._t).includes(q) || (song._a + ' - ' + song._t).includes(q));
+  const list = items.filter(({ song }) => favMatch(song, q));
   el.innerHTML = `
     <div class="cards">
       <div class="card"><h3>Favoriten</h3><div class="stat">${all.length} <small>Songs</small></div></div>
@@ -390,6 +391,9 @@ function renderFavorites() {
   $('#go-fav-songs').onclick = () => { state.s.fav = 'only'; savePrefs(); buildFilterUi(); renderSongs(); switchTab('songs'); };
 }
 
+// Reihenfolge der Titelliste einer Disc (wie in der Disc-Ansicht) und der Discs (alphabetisch)
+const trackOrder = (r) => r.songs.map((sid) => state.songs.get(sid)).filter(Boolean).sort((a, b) => a.artist.localeCompare(b.artist, 'de') || a.title.localeCompare(b.title, 'de'));
+const discAlpha = (a, b) => a.title.localeCompare(b.title, 'de') || a.platform.localeCompare(b.platform) || a.country.localeCompare(b.country);
 const shortTitle = (r) => r.title.replace(/^SingStar:?\s*/i, '') || 'SingStar';
 
 // ---------------------------------------------------------------- drawer: release
@@ -410,7 +414,7 @@ function showRelease(id) {
   const r = state.releases.find((x) => x.id === id);
   if (!r) return;
   const c = collOf(id) || {};
-  const songs = r.songs.map((sid) => state.songs.get(sid)).filter(Boolean).sort((a, b) => a.artist.localeCompare(b.artist, 'de') || a.title.localeCompare(b.title, 'de'));
+  const songs = trackOrder(r);
   const siblings = state.releases.filter((x) => x.game === r.game && x.id !== r.id);
   const variantOpts = r.variants.flatMap((v) => v.serials.length ? [v.serials[0]] : []);
   const haveVia = isOwned(r.id) ? 0 : songs.filter((s) => ownedVia(s.id, [r.id]).length).length;
@@ -471,7 +475,7 @@ function showRelease(id) {
     <h3>Titelliste (${songs.length || 'unbekannt'})</h3>
     ${songs.length && !isOwned(r.id) && haveVia ? `<p class="havebox"><b>${haveVia}</b> von ${songs.length} Songs hast du schon über andere Discs deiner Sammlung (↪) · <b>${songs.length - haveVia}</b> wären neu für dich.</p>` : ''}
     ${songs.length ? `<input type="search" id="track-filter" placeholder="In der Titelliste suchen …" style="margin-bottom:8px">
-      <ol class="tracks" id="tracks">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''} ${isFav(s.id) ? 'fav' : ''}">${favBtn(s.id)}${prevBtn(s.id)}<span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
+      <ol class="tracks" id="tracks" data-rid="${esc(r.id)}">${songs.map((s) => { const via = isOwned(r.id) ? [] : ownedVia(s.id, [r.id]); return `<li data-song="${s.id}" data-k="${esc(norm(s.artist + ' ' + s.title))}" class="${via.length ? 'have' : ''} ${isFav(s.id) ? 'fav' : ''}">${favBtn(s.id)}${prevBtn(s.id)}<span class="a">${esc(s.artist)}</span> – ${esc(s.title)} ${viaBadge(via)}</li>`; }).join('')}</ol>`
       : '<p class="muted">Für diese Disc ist keine Titelliste bekannt. Du kannst sie über „Bearbeiten“ ergänzen.</p>'}
 
     ${r.notes.length ? `<h3>Hinweise</h3><ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
@@ -854,17 +858,62 @@ function switchTab(tab) {
 }
 
 // ---------------------------------------------------------------- preview player (only one clip plays at a time)
-function playPreview(id, audioOnly = false) {
+/*
+ * Vorheriges/Nächstes Lied, jeweils nur Songs mit Vorschau. Die Reihenfolge hängt davon ab, wo das
+ * Abspielen begann:
+ *  - Disc-Titelliste, Discs-Tab, Sammlung: Titelliste der Disc, danach das 1. Lied der nächsten Disc
+ *    (alphabetisch) aus dem Disc-Filter; die gestartete Disc ist immer dabei
+ *  - Songs-Tab: die gefilterte Song-Liste in ihrer Sortierung
+ *  - Favoriten-Tab: die Favoriten-Liste (mit Suchfeld)
+ * Die Liste wird bei jedem Klick neu berechnet, ein geänderter Filter wirkt also sofort.
+ */
+// Disc, die im Player zu einem Song aus einer Liste angezeigt wird: eigene zuerst, sonst alphabetisch
+const showDisc = (discs) => discs.slice().sort((a, b) => isOwned(b.id) - isOwned(a.id) || discAlpha(a, b))[0];
+function previewQueue(ctx) {
+  if (ctx.kind === 'songs' || ctx.kind === 'fav') {
+    const q = norm(state.favQ).trim();
+    const rows = ctx.kind === 'songs' ? filterSongs()
+      : [...state.fav].map((id) => state.songs.get(id)).filter((s) => s && favMatch(s, q))
+        .sort((a, b) => a.artist.localeCompare(b.artist, 'de') || a.title.localeCompare(b.title, 'de'))
+        .map((song) => ({ song, discs: state.songDiscs.get(song.id) || [] }));
+    return rows.filter((x) => hasPrev(x.song.id)).map((x) => ({ id: x.song.id, rid: showDisc(x.discs)?.id || null }));
+  }
+  const discs = filterDiscs();
+  const start = ctx.rid && state.releases.find((r) => r.id === ctx.rid);
+  if (start && !discs.includes(start)) discs.push(start);
+  const q = [];
+  for (const r of discs.slice().sort(discAlpha)) for (const s of trackOrder(r)) if (hasPrev(s.id)) q.push({ id: s.id, rid: r.id });
+  return q;
+}
+function queuePos(q, id, rid) {
+  const i = rid ? q.findIndex((x) => x.id === id && x.rid === rid) : -1;
+  return i >= 0 ? i : q.findIndex((x) => x.id === id);
+}
+function stepPreview(dir) {
+  const pv = state.pv;
+  if (!pv) return;
+  const q = previewQueue(pv.ctx), i = queuePos(q, pv.id, pv.rid), n = q[i + dir];
+  if (i < 0 || !n) return;
+  playPreview(n.id, pv.audio, { ...pv.ctx, rid: n.rid });
+}
+
+function playPreview(id, audioOnly = false, ctx = { kind: 'disc', rid: null }) {
   const s = state.songs.get(id), f = state.prev?.[id];
   if (!s || !f) return;
   const box = $('#preview');
+  const q = previewQueue(ctx), i = queuePos(q, id, ctx.rid);
+  const rid = i >= 0 ? q[i].rid : ctx.rid;
+  const r = rid && state.releases.find((x) => x.id === rid);
+  state.pv = { id, rid, audio: audioOnly, ctx };
+  const navBtn = (dir, sym, label) => `<button class="ico pv-nav" type="button" data-pv-step="${dir}" title="${label}" ${i < 0 || !q[i + dir] ? 'disabled' : ''}>${sym}</button>`;
   // Nur Ton: dieselbe MP4 in einem <audio>-Element, das Bild wird nicht gezeigt
   const media = audioOnly
     ? `<audio src="api/preview/${f}.mp4" controls autoplay preload="none"></audio>`
     : `<video src="api/preview/${f}.mp4" controls autoplay playsinline preload="none"></video>`;
   box.innerHTML = `<div class="pv-box ${audioOnly ? 'pv-audio' : ''}" role="dialog" aria-label="${audioOnly ? 'Vorschau (nur Ton)' : 'Vorschau'}">
-    <div class="pv-head"><div class="pv-title">${audioOnly ? '<span class="pv-note">♪</span>' : ''}<b>${esc(s.title)}</b><span class="muted"> · ${esc(s.artist)}</span></div>
-    <div class="pv-actions">${favBtn(id)}<button class="ico" type="button" data-prev-close title="Schließen (Esc)">✕</button></div></div>
+    <div class="pv-head"><div class="pv-title">${audioOnly ? '<span class="pv-note">♪</span>' : ''}<b>${esc(s.title)}</b><span class="muted"> · ${esc(s.artist)}</span>
+      ${r ? `<div class="pv-disc muted">${esc(discLabel(r))}${i >= 0 ? ` · ${i + 1} von ${q.length}` : ''}</div>` : ''}</div>
+    <div class="pv-actions">${navBtn(-1, '⏮\uFE0E', 'Vorheriges Lied')}${navBtn(1, '⏭\uFE0E', 'Nächstes Lied')}${favBtn(id)}<button class="ico" type="button" data-prev-close title="Schließen (Esc)">✕</button></div></div>
     ${media}</div>`;
   box.hidden = false;
 }
@@ -873,6 +922,7 @@ function closePreview() {
   box.querySelector('video, audio')?.pause();
   box.innerHTML = '';
   box.hidden = true;
+  state.pv = null;
 }
 
 // ---------------------------------------------------------------- events
@@ -882,7 +932,13 @@ function bindGlobal() {
     const fav = e.target.closest('[data-fav]');
     if (fav) { e.stopPropagation(); toggleFav(+fav.dataset.fav); return; }
     const pv = e.target.closest('[data-prev]');
-    if (pv) { e.stopPropagation(); playPreview(+pv.dataset.prev, 'audio' in pv.dataset); return; }
+    if (pv) {
+      e.stopPropagation();
+      const tracks = pv.closest('#tracks');
+      const kind = tracks ? 'disc' : state.tab === 'songs' ? 'songs' : state.tab === 'favorites' ? 'fav' : 'disc';
+      playPreview(+pv.dataset.prev, 'audio' in pv.dataset, { kind, rid: tracks?.dataset.rid || null });
+      return;
+    }
     const act = e.target.closest('[data-act]');
     const row = e.target.closest('.row');
     if (act && row) { e.stopPropagation(); toggleColl(row.dataset.id, act.dataset.act); return; }
@@ -906,7 +962,11 @@ function bindGlobal() {
     if (!$('#preview').hidden) { closePreview(); return; }
     if (!$('#modal').open) closeDrawer();
   });
-  $('#preview').addEventListener('click', (e) => { if (e.target.id === 'preview' || e.target.closest('[data-prev-close]')) closePreview(); });
+  $('#preview').addEventListener('click', (e) => {
+    if (e.target.id === 'preview' || e.target.closest('[data-prev-close]')) { closePreview(); return; }
+    const st = e.target.closest('[data-pv-step]');
+    if (st) stepPreview(+st.dataset.pvStep);
+  });
   $('#btn-new-release').onclick = () => editRelease(null);
   $('#btn-reload').onclick = async () => {
     if (!confirm('Katalog aus data/catalog.json neu einlesen?')) return;
